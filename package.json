@@ -1,21 +1,26 @@
 {
     "name": "@nichoth/adversary",
-    "type": "module",
     "version": "0.0.3",
-    "main": "dist/index.js",
-    "bin": {
-        "adversary": "./dist/cli.js"
-    },
+    "description": "Adversarial review tool",
     "files": [
         "./dist/*",
         "./skills/"
     ],
+    "type": "module",
     "exports": {
         ".": "./dist/index.js",
         "./*": [
             "./dist/*.js",
             "./dist/*"
         ]
+    },
+    "main": "dist/index.js",
+    "bin": {
+        "adversary": "dist/cli.js"
+    },
+    "directories": {
+        "doc": "docs",
+        "test": "test"
     },
     "scripts": {
         "lint": "eslint \"./**/*.{ts,js}\"",
@@ -49,9 +54,22 @@
         "typescript": "^5.7.2",
         "typescript-eslint": "^8.74.0"
     },
-    "license": "SEE LICENSE IN LICENSE",
-    "author": "nichoth <nichoth@gmail.com> (https://nichoth.com)",
     "allowScripts": {
         "esbuild@0.27.7": true
-    }
+    },
+    "keywords": [
+        "adversarial-review",
+        "ai",
+        "tool"
+    ],
+    "homepage": "https://github.com/nichoth/adversary#readme",
+    "bugs": {
+        "url": "https://github.com/nichoth/adversary/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/nichoth/adversary.git"
+    },
+    "license": "SEE LICENSE IN LICENSE",
+    "author": "nichoth <nichoth@gmail.com> (https://nichoth.com)"
 }
