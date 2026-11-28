@@ -14,8 +14,26 @@ tool.
 <!-- toc -->
 
 - [Install](#install)
+  * [Setup](#setup)
 - [Examples](#examples)
+  * [Review working tree vs last commit](#review-working-tree-vs-last-commit)
+  * [Review working tree vs `main` branch](#review-working-tree-vs-main-branch)
+  * [Review the given directory only](#review-the-given-directory-only)
+  * [Review the given directory against the given git reference](#review-the-given-directory-against-the-given-git-reference)
+  * [Review with the given budget](#review-with-the-given-budget)
 - [How It Works](#how-it-works)
+  * [Scope](#scope)
+  * [Personas](#personas)
+  * [Iterations](#iterations)
+  * [Files](#files)
+  * [Output](#output)
+- [Commands](#commands)
+  * [`init`](#init)
+  * [`[scope] [ref]`](#scope-ref)
+  * [`--budget`](#--budget)
+  * [`--debug`](#--debug)
+- [Config](#config)
+- [Design Docs](#design-docs)
 - [See Also](#see-also)
 
 <!-- tocstop -->
@@ -26,13 +44,13 @@ tool.
 ## Install
 
 ```sh
-npm i -D @nichoth/adversary
+npm i -D adversary
 ```
 
 ### Setup
 
-Create a `.adversary.jsonc` config file. The config file includes the models
-to use for *verifier* and *reviewer* roles.
+Call `init`, which will create a `.adversary.jsonc` config file.
+The config file names the harness and model for each role.
 
 ```sh
 npx adversary init
@@ -43,13 +61,13 @@ npx adversary init
 ### Review working tree vs last commit
 
 ```sh
-npx adverse
+npx adversary
 ```
 
 ### Review working tree vs `main` branch
 
 ```sh
-npx adverse main
+npx adversary main
 ```
 
 ### Review the given directory only
@@ -58,7 +76,7 @@ Review the current working tree of the given directory, compared against
 the last commit.
 
 ```sh
-npx adverse ./src/feature
+npx adversary ./src/feature
 ```
 
 ### Review the given directory against the given git reference
@@ -67,105 +85,309 @@ Review the given directory in the current working tree vs the same directory
 in the given git branch or sha.
 
 ```sh
-npx adverse ./src/feature main
+npx adversary ./src/feature main
 ```
 
 ```sh
-npx adverse ./src/feature 05c8ef5
+npx adversary ./src/feature 05c8ef5
 ```
 
 ### Review with the given budget
 
-Iterate for no more than 5 iterations.
+Run no more than 5 iterations.
 
 ```sh
-npx adverse --budget 5
+npx adversary --budget 5
 ```
 
 ---
 
 ## How It Works
 
-Two roles -- "reviewer" and "verifier". It is recommended to use 2 different
-models/providers for each role.
+There are three roles:
 
-First the reviewer looks for defects in the code, then the verifier checks
-the things that the reviewer found. This goes on until it reaches the maximum
-budget for the session or until the verifier has no comments.
+* **reviewer** -- looks for defects in the code.
+* **verifier** -- checks each thing the reviewer found.
+* **reporter** -- writes the short *Overview* at the top of the session
+  summary, once per session. Uses the verifier's harness and model unless
+  you configure it separately.
 
-The CLI creates a directory named like `.scratch/review_01`. Each role then
-writes reports in files named like `.scratch/review_01/reviewer.01.md` and
-`.scratch/review_01/verifier.01.md`.
 
-One iteration (one round) is a pair of report files -- `reviewer.NN.md` and
-`verifier.NN.md`. The iterations are limited by the total budget for the
-session, configured either in `.adverse.jsonc` or via CLI. That is, a budget
-of `3` would result in `.scratch/review_NN/reviewer.{01..03}.md` and
-`.scratch/review_NN/verifier.{01..03}.md`.
+>
+> [!TIP]
+> Use a different model, ideally from a different provider, for the reviewer
+> and the verifier.
+>
 
-The `.md` files written by the reviewer and verifier contain frontmatter
-data -- the scope of the review and the budget for the session.
-The key `re` references the `.md` file that this is in response to.
-So for example the verifier might write a `.md` file with `re: reviewer.01`,
-which means that the file is a reponse to the `reviewer.01.md` file.
 
-### First Round -- Reviewer
+The `reviewer` and `verifier` work in a loop. The loop ends when the
+verifier disputes nothing (`disputed: 0`), or when the budget runs out.
+
+After the loop, the `reporter` writes the Overview.
+
+
+### Scope
+
+By default, the review covers the change from the base to your working
+tree: staged, unstaged, and untracked files that are not ignored. This is
+*diff mode*. The base is `HEAD`, or the ref you pass.
+
+If that diff is empty, the CLI falls back to *full mode*: it reviews every
+tracked and untracked non-ignored file in the scope, minus binary files,
+lockfiles, minified files, and empty files. It says so in one line on
+stderr. If full mode finds nothing to review, the CLI exits 2.
+
+The output directory (`outDir`) is always excluded from the review.
+
+If the input is larger than `maxChars`, agents get a file list (and a
+diff stat in diff mode) instead of the file contents, and read the files
+with their own tools.
+
+### Personas
+
+The reviewer runs as three personas in parallel. Each one looks at the
+code through a lens and leaves the others' concerns alone.
+
+| Persona | Lens | Finding IDs |
+|---------|------|-------------|
+| auditor | correctness: logic, edge cases, resource handling | `AUD-01`, ... |
+| red-team | security: injection, auth, secrets, trust boundaries | `RED-01`, ... |
+| pragmatist | maintainability: complexity, error handling, test gaps | `PRA-01`, ... |
+
+The persona prompts are in [`src/prompts/personas/`](./src/prompts/personas/).
+
+Each persona is a separate process, not a subagent: the CLI starts its own
+headless process of the configured harness for each one (for example
+`claude -p` or `codex exec`) and writes the process's output to a file.
+Agents can read your repository but never write to it. Any command a
+harness can run happens inside that harness's read-only sandbox.
+
+### Iterations
+
+One *iteration* is a reviewer pass followed by a verifier pass:
+
+1. The three personas review the code in parallel. Each writes a report.
+2. The CLI writes the reviewer index for the iteration.
+3. The verifier reads the persona reports and rules on every open finding:
+   `confirmed`, `refuted`, or `unproven`. When it confirms a finding, it
+   may change its severity.
+
+A `critical` or `warning` finding ruled `refuted` or `unproven` is
+*disputed*. In the next iteration, each persona sees the verifier's
+rulings on its own disputed findings. It must defend or withdraw each
+one, and it can add new findings. An `info` finding ruled `refuted` or
+`unproven` is recorded, but it is not sent back and does not keep the
+loop going.
+
+A finding still disputed after two defenses, or when the budget runs out,
+is closed as `unresolved`, and the summary shows both sides.
+
+The session verdict is `BLOCK` if any confirmed finding is `critical`,
+`CHANGES` if any is a `warning`, and `APPROVE` otherwise.
+
+### Files
+
+Each run of the CLI is a *session*, written to the next free
+`.scratch/review_NN/` directory. A budget of `3` could produce:
+
+```
+.scratch/review_01/
+  reviewer_01/
+    auditor.md
+    red-team.md
+    pragmatist.md
+    README.md        reviewer index, generated by the CLI
+  verifier_01.md
+  reviewer_02/
+    ...
+  verifier_02.md
+  reviewer_03/
+    ...
+  verifier_03.md
+  ledger.json        every finding and its rulings
+  README.md          session summary: verdict and every finding
+  debug/             only with --debug
+```
+
+The session `README.md` is the file to read. It has the session verdict,
+the reporter's Overview, every confirmed finding with its evidence, both
+sides of each unresolved finding, and a table of everything else.
+
+Every report has frontmatter with the scope of the review, the mode, the
+iteration, and the budget. The key `re` names the file that the report
+responds to, relative to the session directory.
+
+#### Persona report, first iteration
 
 ```yaml
 ---
-# reviewer.01.md
+# reviewer_01/auditor.md
+persona: auditor
+iteration: 1
+budget: 3
 re: null  # <-- first iteration
-iteration: 1/3
+scope: .
+mode: diff
+verdict: conditional
+findings:
+  - id: AUD-01
+    severity: warning
+    title: Off-by-one in page count
+    file: src/page.ts
+    line: 42
 ---
 ```
 
-### Round Two -- Verifier
+#### Verifier report
 
 ```yaml
-# verifier.01.md
-re: reviewer.01.md  # <-- response to
-iteration: 1/3
+---
+# verifier_01.md
+iteration: 1
+budget: 3
+re: reviewer_01/README.md  # <-- response to
+scope: .
+mode: diff
+rulings:
+  AUD-01: { ruling: confirmed, severity: critical }
+  RED-01: { ruling: unproven }
+disputed: 1
+---
 ```
 
+#### Persona report, second iteration
+
+```yaml
+---
+# reviewer_02/red-team.md
+persona: red-team
+iteration: 2
+budget: 3
+re: verifier_01.md
+scope: .
+mode: diff
+verdict: conditional
+findings: []
+defended: [RED-01]
+withdrawn: []
+---
+```
+
+### Output
+
+On stdout, the CLI prints only the absolute path of the session
+`README.md`. Progress (one line per process start and finish) and errors
+go to stderr.
+
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | the session completed, with any verdict |
+| `1` | setup error, or all three personas failed |
+| `2` | nothing to review |
+| `130` | interrupted with Ctrl-C |
+
+On Ctrl-C, the CLI stops every agent process and still writes the session
+summary.
 
 ---
 
 ## Commands
 
-### `init`
-
-Create initial `.adverse.jsonc` config file.
-
-```sh
-npx adverse init
+```
+adversary [scope] [ref] [--budget N] [--debug]
+adversary init [--force]
 ```
 
-### `scope`
+### `init`
 
-The scope for the review. Can be either a 
+Create the `.adversary.jsonc` config file. It asks for the harness and
+model for each role, an optional separate reporter, and the budget. It
+warns if the reviewer and verifier use the same model.
+
+```sh
+npx adversary init
+```
+
+It will not overwrite an existing config unless you pass `--force`.
+
+```sh
+npx adversary init --force
+```
+
+### `[scope] [ref]`
+
+The scope for the review. Both arguments are optional.
+
+* `scope` -- a path to review. Default is the whole repository.
+* `ref` -- a git branch or sha to compare against. Default is `HEAD`.
+  A branch is compared from its merge base with `HEAD`. A sha is used as
+  given.
+
+With one argument, an existing path is the scope, and otherwise a git
+revision is the ref. If a name is both a path and a revision, the CLI
+exits with an error; write `./<name>` to mean the path. If it is neither,
+the CLI exits with an error. With two arguments, the first is the scope
+and the second is the ref.
 
 ### `--budget`
 
-The maximum number of review rounds to execute. A default is set in
-`.adverse.jsonc` when you do `npx adverse init`.
+The maximum number of iterations to run, an integer of at least 1.
+Overrides `budget` in `.adversary.jsonc`.
+
+### `--debug`
+
+Also write every composed prompt and each process's raw stdout and
+stderr to `debug/` in the session directory.
 
 ## Config
 
-Config goes in a mandatory `.adverse.jsonc` file. It is created when you run
-`npx adverse init`.
+Config goes in a mandatory `.adversary.jsonc` file in the root of the
+repository. It is created when you run `npx adversary init`.
 
 ```jsonc
 {
-    "reviewer": "gpt-6.1-sol",
-    "verifier": "claude-opus-5-5"
+    "budget": 3,
+    "outDir": ".scratch",
+    "timeout": 600,
+    "maxChars": 250000,
+    "maxFindings": 10,
+    "reviewer": { "harness": "codex", "model": "gpt-6.1-sol" },
+    "verifier": { "harness": "claude", "model": "claude-opus-5-5" }
+    // "reporter" is optional. It defaults to the "verifier" settings.
 }
 ```
+
+| Key | Default | Meaning |
+|-----|---------|---------|
+| `budget` | `3` | maximum iterations per session |
+| `outDir` | `.scratch` | where sessions are written; never reviewed |
+| `timeout` | `600` | seconds each agent process may run |
+| `maxChars` | `250000` | above this input size, agents get a file list instead |
+| `maxFindings` | `10` | new findings per persona per iteration |
+| `reviewer` | required | `{ harness, model }` for the three personas |
+| `verifier` | required | `{ harness, model }` for the verifier |
+| `reporter` | `verifier` | `{ harness, model }` for the Overview |
+
+`harness` is one of `claude`, `codex`, or `pi`. Each harness binary must
+be in your `PATH`.
+
+Every agent runs with your harness's own setup kept out as far as the
+harness allows: no MCP servers, no session history, and read-only tools.
+Project context files such as `CLAUDE.md` and `AGENTS.md` are still read.
+`codex` runs with your user config ignored (this is the only reliable way
+to keep user MCP servers out), so custom providers in your codex
+`config.toml` are not used.
+
+## Design Docs
+
+* [Architecture decision records](./docs/adr/INDEX.md)
+* [Glossary](./docs/GLOSSARY.md)
 
 ## See Also
 
 * [Verification-Driven Development (VDD)](https://gist.github.com/dollspace-gay/45c95ebfb5a3a3bae84d8bebd662cc25)
-  (gist.github.com/dollspace-gay/method.md)
+  (`gist.github.com/dollspace-gay/method.md`)
 * [addyosmani/adverse](https://github.com/addyosmani/adverse) -- Multi-agent
   adversarial code review for any coding agent.
 * [bluesky-social/roast](https://github.com/bluesky-social/roast)
-
+* [tstack/sol-loop](https://github.com/t3dotgg/tstack/blob/11e37a74d0a6868c121cd0910ab2b3bd9873b92a/skills/sol-loop/SKILL.md)

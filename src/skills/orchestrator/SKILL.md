@@ -4,9 +4,13 @@ description: Orchestrate the adversarial review loops
 disable-model-invocation: true
 ---
 
+<!--
+Forked from https://github.com/addyosmani/adverse/blob/main/skills/adverse-review/SKILL.md
+-->
+
 # Multi-Agent Adversarial Code Review
 
-When you run inside Claude Code, prefer this skill — it uses Claude Code's
+When you run inside Claude Code, prefer this skill -- it uses Claude Code's
 native Agent tool to spawn reviewers (no subprocess auth issues, faster) and
 calls Node helpers only for the deterministic source-collection and
 synthesis steps.
@@ -14,7 +18,7 @@ synthesis steps.
 ## When to use this skill
 
 If the diff is trivially mechanical (formatting, dependency bumps, typos),
-do NOT invoke this — say so and stop.
+do NOT invoke this -- say so and stop.
 
 ## Prerequisites
 

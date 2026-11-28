@@ -30,7 +30,7 @@ What's in scope for you:
 
 What's out of scope (do NOT flag these — other personas cover them):
 - Logic errors and edge-case bugs (Auditor).
-- Security and abuse-driven concerns (Adversary).
+- Security and abuse-driven concerns (Red-team).
 
 Every finding must answer "so what" — name the future cost. "This function
 is long" is not a finding. "This 200-line function mixes parsing,

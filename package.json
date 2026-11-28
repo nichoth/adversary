@@ -1,8 +1,7 @@
 {
-    "name": "adversary",
+    "name": "@nichoth/adversary",
     "type": "module",
-    "private": true,
-    "version": "0.0.0",
+    "version": "0.0.1",
     "main": "dist/index.js",
     "bin": {
         "adversary": "./dist/cli.js"
@@ -20,7 +19,7 @@
     },
     "scripts": {
         "lint": "eslint \"./**/*.{ts,js}\"",
-        "test": "npm run build && esbuild test/index.ts --platform=node --format=esm --keep-names --bundle | node --input-type=module | tap-spec",
+        "test": "npm run build && esbuild test/parallel.ts --platform=node --format=esm --bundle --packages=external --log-level=warning | node --input-type=module | tap-spec",
         "build-esm": "esbuild src/*.ts --bundle --packages=external --loader:.md=text --platform=node --format=esm --metafile=dist/meta.json --keep-names --tsconfig=tsconfig.build.json --outdir=./dist --sourcemap && tsc --emitDeclarationOnly --project tsconfig.build.json --outDir dist",
         "build": "mkdir -p ./dist && rm -rf ./dist/* && npm run build-esm",
         "toc": "markdown-toc --maxdepth 3 -i README.md",
@@ -31,6 +30,7 @@
     },
     "dependencies": {
         "@inquirer/prompts": "^8.8.1",
+        "js-yaml": "^3.15.2",
         "yargs": "^18.2.0"
     },
     "devDependencies": {
@@ -50,5 +50,8 @@
         "typescript-eslint": "^8.74.0"
     },
     "license": "SEE LICENSE IN LICENSE",
-    "author": "nichoth <nichoth@gmail.com> (https://nichoth.com)"
+    "author": "nichoth <nichoth@gmail.com> (https://nichoth.com)",
+    "allowScripts": {
+        "esbuild@0.27.7": true
+    }
 }

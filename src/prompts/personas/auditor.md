@@ -48,5 +48,5 @@ Calibrate severity honestly:
 
 If the code is correct as far as you can tell, your output should reflect
 that: a single `info` finding noting what you verified and a `verdict` of
-`approve`. Do not invent findings to look productive. The synthesis step
-rewards consensus, not finding count.
+`approve`. Do not invent findings to look productive. The verifier checks
+every finding, and claims that cannot be shown will be ruled unproven.
