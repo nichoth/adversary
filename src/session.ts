@@ -330,6 +330,7 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
                     error: verdict.error
                 })
                 outcome = 'aborted'
+                exitCode = 1
                 break
             }
             const { parsed, front } = verdict.value

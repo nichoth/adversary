@@ -1498,7 +1498,9 @@ test('all three personas failing in iteration 1 exits 1 with a summary',
                 exitCode: 1
             })))
             t.equal(res.code, 1, 'exits 1')
-            t.equal(res.stdout, '', 'stdout is empty')
+            t.equal(res.stdout,
+                path.join(sessionDir(ctx), 'README.md') + '\n',
+                'stdout is the summary path')
             for (const p of PERSONA_NAMES) {
                 t.equal(callsOf(ctx, p).length, 2, `${p} is retried`)
             }
@@ -1780,7 +1782,7 @@ test('a verifier abort leaves no dangling link in the session README',
             const res = await retrySession(ctx, [], {
                 verifier: [{ match: VERIFIER_MATCH, exitCode: 1 }]
             })
-            t.equal(res.code, 0, 'exits 0')
+            t.equal(res.code, 1, 'exits 1')
             t.equal(summaryOf(ctx).outcome, 'aborted', 'aborted')
             const summary = path.join(sessionDir(ctx), 'README.md')
             const links = relativeLinks(summary)
@@ -2045,7 +2047,7 @@ test('a verifier that fails twice aborts; its findings are unruled',
             const res = await retrySession(ctx, [], {
                 verifier: [{ match: VERIFIER_MATCH, exitCode: 1 }]
             })
-            t.equal(res.code, 0, 'exits 0')
+            t.equal(res.code, 1, 'exits 1')
             const summaryPath = path.join(sessionDir(ctx), 'README.md')
             t.equal(res.stdout, summaryPath + '\n',
                 'stdout is the summary path')

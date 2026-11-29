@@ -10,9 +10,8 @@ Forked from https://github.com/t3dotgg/tstack/blob/11e37a74d0a6868c121cd0910ab2b
 
 # loop
 
-This is a workflow for making code changes more correct before
-(or sometimes after) filing a pull request. tl;dr -- have a reviewer subagent
-review your code in a loop.
+This is a workflow for making code changes more correct.
+tl;dr -- have a reviewer subagent review your code in a loop.
 
 Make the most minimal possible changes to appease the reviewer. Be careful of
 scope creep and don't be scared to push back.

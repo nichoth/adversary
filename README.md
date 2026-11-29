@@ -2,11 +2,21 @@
 
 This is an
 [adversarial review](https://gist.github.com/dollspace-gay/45c95ebfb5a3a3bae84d8bebd662cc25)
-tool.
+tool. It runs a loop of two steps:
+
+1. *review* -- three [personas](#personas) review the code in parallel.
+   Each one is its own headless harness process, and each produces a
+   report of the things it found.
+2. *verify* -- a verifier checks every finding. The verifier should be a
+   different model/provider.
+
+The CLI keeps a ledger of findings and repeats the loop until nothing is
+disputed or the [budget](#setup) runs out. Then a reporter writes a short
+Overview for the session summary.
 
 >
 > [!NOTE]
-> This is for the "review" stage only. It does not fix anything.
+> This is for finding flaws only. It does not fix anything.
 >
 
 <details><summary><h2>Contents</h2></summary>
@@ -15,6 +25,10 @@ tool.
 
 - [Install](#install)
   * [Setup](#setup)
+- [Start](#start)
+  * [Review process](#review-process)
+  * [Verification process](#verification-process)
+- [Skills](#skills)
 - [Examples](#examples)
   * [Review working tree vs last commit](#review-working-tree-vs-last-commit)
   * [Review working tree vs `main` branch](#review-working-tree-vs-main-branch)
@@ -44,17 +58,88 @@ tool.
 ## Install
 
 ```sh
-npm i -D adversary
+npm i -D @nichoth/adversary
 ```
 
 ### Setup
 
 Call `init`, which will create a `.adversary.jsonc` config file.
-The config file names the harness and model for each role.
+The config file names the harness and model for each role, and sets
+a default budget of `3`.
 
 ```sh
 npx adversary init
 ```
+
+## Start
+
+Review the current working tree
+
+```sh
+npx adversary
+```
+
+This will start a loop of *review* then *verify*.
+
+The CLI is the "orchestrator" in the sense that it handles passing messages
+between the two harnesses/models and writing the correct markdown files. That
+is a totally mechanical process, no intelligence needed.
+
+### Review process
+
+The CLI starts three [persona](#personas) processes in parallel -- the
+[auditor](src/prompts/personas/auditor.md), the
+[red team](src/prompts/personas/red-team.md), and the
+[pragmatist](src/prompts/personas/pragmatist.md). Each is a separate
+headless process of the configured harness, not a subagent.
+
+The CLI writes each persona's final message to a report file, then
+writes an index of the iteration's findings itself. No model combines
+the reports.
+
+### Verification process
+
+The verifier should be a different model/provider from the reviewer.
+The verifier is created with the [`verifier` prompt](./src/prompts/verifier.md).
+
+The verifier is one more headless process. It rules on each open finding,
+and the CLI writes its report and updates the ledger.
+
+
+
+---
+
+## Skills
+
+The package ships agent skills in `dist/skills/`. They are separate
+from the CLI.  Each one sets `disable-model-invocation: true`,
+so must be called by name.
+
+
+| Skill | What it does |
+|-------|--------------|
+| `adversary` | Puts the agent in a zero-trust review mode for the current conversation. |
+| `loop` | A review loop run inside the agent: one reviewer subagent, up to 3 rounds (5 for security or data-loss issues), and a ledger of findings. Forked from tstack's `sol-loop`. |
+| `orchestrator` | Three persona subagents review in two rounds, then a deterministic Node script synthesizes the report. Forked from addyosmani/adverse; its helper scripts (Node 20+, no dependencies) install with the skill. |
+
+
+Install them with [the skills](https://github.com/vercel-labs/skills) tool:
+
+```sh
+npx skills add nichoth/adversary --skill adversary
+```
+
+```sh
+npx skills add nichoth/adversary --skill loop
+```
+
+```sh
+npx skills add nichoth/adversary --skill orchestrator
+```
+
+Use `--list` to see every skill in the repo, or leave off `--skill` to
+choose from a prompt.
+
 
 ## Examples
 
@@ -167,8 +252,8 @@ harness can run happens inside that harness's read-only sandbox.
 One *iteration* is a reviewer pass followed by a verifier pass:
 
 1. The three personas review the code in parallel. Each writes a report.
-2. The CLI writes the reviewer index for the iteration.
-3. The verifier reads the persona reports and rules on every open finding:
+2. The CLI writes a review index for the iteration.
+3. The verifier reads the reports and rules on every open finding:
    `confirmed`, `refuted`, or `unproven`. When it confirms a finding, it
    may change its severity.
 
@@ -276,13 +361,13 @@ withdrawn: []
 ### Output
 
 On stdout, the CLI prints only the absolute path of the session
-`README.md`. Progress (one line per process start and finish) and errors
-go to stderr.
+`README.md`, whenever a session was created, whatever the exit code.
+Progress (one line per process start and finish) and errors go to stderr.
 
 | Exit code | Meaning |
 |-----------|---------|
 | `0` | the session completed, with any verdict |
-| `1` | setup error, or all three personas failed |
+| `1` | setup error, all three personas failed, or the verifier failed |
 | `2` | nothing to review |
 | `130` | interrupted with Ctrl-C |
 

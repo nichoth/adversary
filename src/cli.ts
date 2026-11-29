@@ -91,9 +91,8 @@ async function main (args:string[]):Promise<number> {
             debug,
             signal: interrupt.signal
         })
-        if (summaryPath && (exitCode === 0 || exitCode === 130)) {
-            process.stdout.write(summaryPath + '\n')
-        }
+        // a session that started always has a summary, whatever the code
+        if (summaryPath) process.stdout.write(summaryPath + '\n')
         return exitCode
     } finally {
         process.off('SIGINT', onSigint)

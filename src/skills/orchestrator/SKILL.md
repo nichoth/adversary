@@ -6,6 +6,15 @@ disable-model-invocation: true
 
 <!--
 Forked from https://github.com/addyosmani/adverse/blob/main/skills/adverse-review/SKILL.md
+
+scripts/ is vendored from addyosmani/adverse at commit
+4b9eb7b764a9d55ea08dff4f1c960926e0691f2a (MIT, see LICENSE).
+scripts/lib/ is upstream's src/collect.mjs, src/synthesis.mjs and
+src/html.mjs, copied so the skill folder is self-contained.
+
+Local changes: scripts/ imports ./lib/ instead of ../../../src/;
+collect.mjs accepts a bare `--diff`; lib/collect.mjs adds untracked files
+to a diff against HEAD.
 -->
 
 # Multi-Agent Adversarial Code Review
@@ -53,7 +62,8 @@ node ${SKILL_DIR}/scripts/collect.mjs --target <path> [--diff [base]] --out /tmp
 
 `/tmp/adverse-source.txt` is what you'll embed in the reviewer prompts.
 `/tmp/adverse-files.json` is the file list (use it to confirm scope to the
-user). The helper enforces the same source-size caps as the CLI.
+user). A diff against `HEAD` includes untracked, non-ignored files as new
+files. The helper caps the size of the source block.
 
 If collect fails, surface the error to the user — it's almost always
 "target not found" or "diff is empty".
@@ -204,6 +214,8 @@ user the run is complete. Do not commit those files.
 - The synthesizer is deterministic Python-free Node code (`synthesize.mjs`).
   Counting validate/challenge edges is the consensus signal; do not run a
   fourth LLM "judge" pass.
-- The standalone CLI (`adverse review`) is an alternative path that
-  subprocesses any coding agent (`claude -p`, `codex exec`, …). Mention it
-  to the user only if they ask how to run this without Claude Code.
+- This package's CLI (`npx adversary`) is an alternative path. It runs
+  each persona as a headless `claude`, `codex` or `pi` process, then a
+  verifier, and writes a findings ledger. Its workflow differs from this
+  skill's. Mention it to the user only if they ask how to run a review
+  without Claude Code.

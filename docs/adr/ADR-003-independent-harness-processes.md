@@ -70,9 +70,9 @@ also fails:
   session is marked `degraded: true`. If all three personas fail, the
   iteration aborts and the CLI exits 1, writing the session summary if
   iteration 1 had started.
-- **Verifier:** the session ends with `outcome: aborted`. Findings the
-  verifier never ruled on get final status `unruled`. The session summary
-  is still written.
+- **Verifier:** the session ends with `outcome: aborted` and the CLI
+  exits 1. Findings the verifier never ruled on get final status
+  `unruled`. The session summary is still written.
 - **Reporter:** the session summary is written without an Overview.
 
 **Ctrl-C.** On SIGINT the CLI kills every child process group, writes the
@@ -80,7 +80,7 @@ session summary from the ledger with `outcome: interrupted`, skips the
 reporter, and exits 130.
 
 Once iteration 1 has started, the session `README.md` exists when the CLI
-exits, whatever the outcome.
+exits, whatever the outcome, and the CLI prints its path on stdout.
 
 `src/skills/orchestrator/SKILL.md` describes adverse's in-harness flow. It
 is inspiration for the phases and failure handling, not a description of
@@ -116,3 +116,10 @@ Amended by the CLI spec (`.scratch/cli/spec.md`):
   group.
 - The codex final message is captured from a file with the
   output-last-message option rather than from stdout.
+
+Amended 2026-11-28:
+
+- A verifier failure exits 1, not 0. An aborted session did not
+  complete, so a script must not read it as a finished review.
+- The CLI prints the summary path on stdout whenever a session was
+  created, including on exit 1, not only on exit 0 or 130.
