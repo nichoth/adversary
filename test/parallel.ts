@@ -133,7 +133,8 @@ function endBlock (shard:Shard):void {
  * `finish` reports the crash.
  */
 function flush ():void {
-    while (total !== null && next < total) {
+    if (total === null) return
+    while (next < total) {
         const shard = shards[next % jobs]
         const block = shard.blocks.get(String(next))
         if (block && !block.done) return

@@ -140,8 +140,8 @@ async function askRole (
     const catalog = terminal && harness === 'codex' ? codex() : []
     const choices = !terminal ? [] :
         harness === 'claude' ? modelChoices(CLAUDE_MODELS) :
-        harness === 'codex' ? codexModelChoices(catalog) :
-        []
+            harness === 'codex' ? codexModelChoices(catalog) :
+                []
     const picked = choices.length ?
         await ask(select, {
             message: `${role} model`,
