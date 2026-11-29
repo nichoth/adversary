@@ -9,6 +9,8 @@ import { piArgs } from './pi.js'
 
 export interface AdapterInput {
     model:string;
+    /** Reasoning level; unset adds no flag. */
+    effort?:string;
     prompt:string;
 }
 
@@ -38,7 +40,11 @@ export type AdapterResult =
  */
 interface Adapter {
     lastMessageFile:boolean;
-    args(model:string, lastMessageFile:string):string[];
+    args(
+        model:string,
+        effort:string|undefined,
+        lastMessageFile:string
+    ):string[];
 }
 
 const ADAPTERS:Record<Harness, Adapter> = {
@@ -76,7 +82,8 @@ export function runHarness (
         null
     const lastFile = tmpDir ? path.join(tmpDir, 'last-message.md') : ''
 
-    const child = spawn(ctx.binary, adapter.args(input.model, lastFile), {
+    const argv = adapter.args(input.model, input.effort, lastFile)
+    const child = spawn(ctx.binary, argv, {
         cwd: ctx.cwd,
         detached: true,
         stdio: ['pipe', 'pipe', 'pipe']

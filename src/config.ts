@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { EFFORTS } from './models.js'
 
 export const CONFIG_FILE = '.adversary.jsonc'
 
@@ -16,6 +17,8 @@ export type Harness = typeof HARNESSES[number]
 export interface Role {
     harness:Harness;
     model:string;
+    /** Reasoning level; unset means the harness default. */
+    effort?:string;
 }
 
 export interface Config {
@@ -133,7 +136,7 @@ function parseRole (raw:Record<string, unknown>, key:string):Role {
             '{ "harness": "claude", "model": "..." }'
         )
     }
-    const { harness, model } = value
+    const { harness, model, effort } = value
     if (!isHarness(harness)) {
         throw new ConfigError(
             `"${key}.harness" must be one of ${HARNESSES.join(', ')}; ` +
@@ -143,7 +146,15 @@ function parseRole (raw:Record<string, unknown>, key:string):Role {
     if (typeof model !== 'string' || model.trim() === '') {
         throw new ConfigError(`"${key}.model" must be a non-empty string`)
     }
-    return { harness, model }
+    if (effort === undefined) return { harness, model }
+    const efforts = EFFORTS[harness]
+    if (typeof effort !== 'string' || !efforts.includes(effort)) {
+        throw new ConfigError(
+            `"${key}.effort" for ${harness} must be one of ` +
+            `${efforts.join(', ')}; got ${JSON.stringify(effort)}`
+        )
+    }
+    return { harness, model, effort }
 }
 
 function isHarness (value:unknown):value is Harness {

@@ -1,0 +1,1596 @@
+npm notice run @nichoth/adversary@0.0.6 test
+npm notice run npm run build && esbuild test/parallel.ts --platform=node --format=esm --bundle --packages=external --log-level=warning | node --input-type=module | tap-spec
+npm notice run @nichoth/adversary@0.0.6 build
+npm notice run mkdir -p ./dist && rm -rf ./dist/* && npm run build-esm && mkdir -p dist/skills && rm -rf ./dist/skills/* && cp -r ./src/skills/* ./dist/skills
+npm notice run @nichoth/adversary@0.0.6 build-esm
+npm notice run esbuild src/*.ts --bundle --packages=external --loader:.md=text --platform=node --format=esm --metafile=dist/meta.json --keep-names --tsconfig=tsconfig.build.json --outdir=./dist --sourcemap && tsc --emitDeclarationOnly --project tsconfig.build.json --outDir dist
+
+  dist/cli.js              77.2kb
+  dist/session.js          61.6kb
+  dist/prompt.js           20.0kb
+  dist/preflight.js         9.6kb
+  dist/summary.js           8.8kb
+  dist/report.js            8.1kb
+  dist/input.js             5.7kb
+  dist/config.js            5.3kb
+  dist/init.js              4.4kb
+  dist/ledger.js            4.1kb
+  dist/reviewer-index.js    1.5kb
+  dist/models.js            273b 
+  dist/types.js              34b 
+  dist/cli.js.map         154.9kb
+  dist/session.js.map     121.3kb
+  dist/summary.js.map      38.0kb
+  dist/prompt.js.map       26.1kb
+  dist/init.js.map         20.7kb
+  dist/preflight.js.map    20.3kb
+  dist/report.js.map       17.1kb
+  ...and 6 more output files...
+
+⚡ Done in 20ms
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es5.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2016.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2017.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2018.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2019.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2021.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.core.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.collection.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.generator.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.iterable.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.promise.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.proxy.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.reflect.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.symbol.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2015.symbol.wellknown.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2016.array.include.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2016.intl.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2017.arraybuffer.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2017.date.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2017.object.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2017.sharedmemory.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2017.string.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2017.intl.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2017.typedarrays.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2018.asyncgenerator.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2018.asynciterable.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2018.intl.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2018.promise.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2018.regexp.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2019.array.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2019.object.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2019.string.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2019.symbol.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2019.intl.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.bigint.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.date.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.promise.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.sharedmemory.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.string.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.symbol.wellknown.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.intl.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2020.number.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2021.promise.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2021.string.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2021.weakref.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.es2021.intl.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.esnext.disposable.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.esnext.float16.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.decorators.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/typescript/lib/lib.decorators.legacy.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/models.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/config.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/preflight.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/key.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/errors.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/type/dist/inquirer.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/type/dist/utils.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/type/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/theme.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/use-prefix.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/use-state.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/use-effect.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/use-memo.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/use-ref.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/use-keypress.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/make-theme.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/pagination/use-pagination.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/create-prompt.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/lib/Separator.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/core/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/checkbox/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/external-editor/dist/errors.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/external-editor/dist/parse-editor-command.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/external-editor/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/editor/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/confirm/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/input/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/number/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/expand/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/rawlist/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/password/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/search/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/select/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@inquirer/prompts/dist/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/init.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/adapters/claude.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/adapters/codex.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/adapters/pi.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/adapters/index.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/types.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/input.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/ledger.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/prompt.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/report.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/reviewer-index.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/summary.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/session.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/cli.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/src/types/modules.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/lib.es5.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/compatibility/iterators.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/globals.typedarray.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/buffer.buffer.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/globals.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/web-globals/abortcontroller.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/web-globals/crypto.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/web-globals/domexception.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/web-globals/events.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/utility.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/header.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/readable.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/fetch.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/formdata.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/connector.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/client-stats.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/client.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/errors.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/dispatcher.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/global-dispatcher.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/global-origin.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/pool-stats.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/pool.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/handlers.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/balanced-pool.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/round-robin-pool.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/h2c-client.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/agent.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/mock-interceptor.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/mock-call-history.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/mock-agent.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/mock-client.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/mock-pool.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/snapshot-agent.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/mock-errors.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/proxy-agent.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/socks5-proxy-agent.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/env-http-proxy-agent.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/retry-handler.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/retry-agent.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/api.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/cache-interceptor.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/interceptors.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/util.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/cookies.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/patch.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/websocket.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/eventsource.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/diagnostics-channel.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/content-type.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/cache.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/undici-types/index.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/web-globals/fetch.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/web-globals/navigator.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/web-globals/storage.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/web-globals/streams.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/assert.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/assert/strict.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/async_hooks.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/buffer.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/child_process.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/cluster.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/console.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/constants.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/crypto.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/dgram.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/diagnostics_channel.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/dns.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/dns/promises.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/domain.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/events.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/fs.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/fs/promises.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/http.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/http2.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/https.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/inspector.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/inspector.generated.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/module.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/net.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/os.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/path.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/perf_hooks.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/process.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/punycode.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/querystring.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/readline.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/readline/promises.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/repl.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/sea.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/sqlite.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/stream.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/stream/promises.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/stream/consumers.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/stream/web.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/string_decoder.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/test.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/timers.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/timers/promises.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/tls.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/trace_events.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/tty.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/url.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/util.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/v8.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/vm.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/wasi.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/worker_threads.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/zlib.d.ts
+/Users/nick/code/adversary.init-model-picker-01-effort-key-in-config-and-agent-command/node_modules/@types/node/index.d.ts
+
+  a finding confirmed in iteration 1 is confirmed
+
+    ✔ one finding
+    ✔ should be equal
+    ✔ should be equal
+    ✔ should be equal
+    ✔ should be equivalent
+    ✔ should be equal
+    ✔ should be equal
+
+  a finding the persona withdraws is withdrawn
+
+    ✔ should be equal
+    ✔ not dropped
+    ✔ should be equal
+    ✔ not open next iteration
+
+  a dropped finding is withdrawn and marked dropped
+
+    ✔ should be equal
+    ✔ dropped
+    ✔ should be equal
+    ✔ not open next iteration
+
+  a persona cannot withdraw another persona's finding
+
+    ✔ the verifier ruling stands
+    ✔ one defense
+    ✔ should be equal
+
+  a persona cannot defend another persona's finding
+
+    ✔ no defense counted
+    ✔ keeps its last ruling
+    ✔ still disputed
+    ✔ still open for red-team
+
+  still disputed after two defenses is unresolved and closed
+
+    ✔ still open after one defense
+    ✔ should be equal
+    ✔ two defenses
+    ✔ should be equal
+    ✔ ruling per iteration
+    ✔ not open in the next iteration
+
+  a finding still disputed when the budget ends is unresolved
+
+    ✔ defended only once
+    ✔ should be equal
+    ✔ should be equal
+    ✔ nothing open after budget
+
+  a disputed info finding does not count and is not reopened
+
+    ✔ only the warning and critical count
+    ✔ info is not reopened
+    ✔ should be equivalent
+    ✔ info keeps its ruling
+
+  disputed is zero when only info findings are disputed
+
+    ✔ should be equal
+
+  disputed at budget end still reports the last pass
+
+    ✔ so the loop sees budget exhaustion
+    ✔ should be equal
+
+  a finding the verifier never ruled on is unruled
+
+    ✔ new finding is unruled
+    ✔ defended finding with no ruling this iteration is unruled
+    ✔ earlier ruling stands
+    ✔ nothing open after abort
+
+  verifier severity overrides persona severity for the verdict
+
+    ✔ persona severity kept
+    ✔ should be equal
+    ✔ downgraded critical does not block
+    ✔ upgraded info blocks
+
+  session verdict follows confirmed severities, not personas
+
+    ✔ confirmed critical blocks
+    ✔ refuted critical and a reject verdict do not block
+    ✔ only info confirmed approves
+    ✔ no findings approves
+
+  property: every finding has exactly one final status
+
+    ✔ 500 random sessions
+
+  property: disputed 0 means no open critical or warning dispute
+
+    ✔ checked 149 passes with disputed: 0
+    ✔ should be equal
+
+  fake harness answers from the scenario and logs each call
+
+    ✔ first matching response
+    ✔ `times` exhausts a response
+    ✔ matches by harness name
+    ✔ non-zero exit code
+    ✔ no match prints nothing
+    ✔ no match exits 0
+    ✔ logs the harness name of every call
+    ✔ logs argv
+    ✔ logs stdin
+
+  fake codex writes its answer to --output-last-message
+
+    ✔ writes the final message file
+
+  fake harness hangs until killed
+
+    ✔ still running after 500ms
+    ✔ killed
+
+  outside a git repository: exit 1, no outDir
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ stderr has an error
+    ✔ no outDir
+
+  no .adversary.jsonc: exit 1, no outDir
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no outDir
+
+  a config with comments and trailing commas passes
+
+    ✔ exits 0
+
+  a config that is not valid JSONC exits 1
+
+    ✔ exits 1
+    ✔ stdout is empty
+
+  an unknown harness name exits 1
+
+    ✔ exits 1: {"budget":3,"reviewer":{"harness":"gemini","model":"x"},"verifier":{"harness":"codex","model":"fake-verifier"}}
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: {"budget":3,"reviewer":{"harness":"claude","model":"fake-reviewer"},"verifier":{"harness":"gemini","model":"x"}}
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: {"budget":3,"reviewer":{"harness":"claude","model":"fake-reviewer"},"verifier":{"harness":"codex","model":"fake-verifier"},"reporter":{"harness":"gemini","model":"x"}}
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: {"budget":3,"reviewer":{"agent":"claude","model":"x"},"verifier":{"harness":"codex","model":"fake-verifier"}}
+    ✔ stdout is empty
+    ✔ no outDir
+
+  a config missing reviewer or verifier exits 1
+
+    ✔ exits 1: {"budget":3,"verifier":{"harness":"codex","model":"fake-verifier"}}
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: {"budget":3,"reviewer":{"harness":"claude","model":"fake-reviewer"}}
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: {"budget":3,"reviewer":{"harness":"claude","model":"fake-reviewer"},"verifier":{"harness":"codex"}}
+    ✔ stdout is empty
+    ✔ no outDir
+
+  reporter is optional
+
+    ✔ exits 0 without a reporter
+
+  a non-integer or < 1 budget exits 1
+
+    ✔ exits 1: budget 0
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: budget -1
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: budget 1.5
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: budget "3"
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1: budget null
+    ✔ stdout is empty
+    ✔ no outDir
+
+  budget of 1 is valid
+
+    ✔ exits 0
+
+  invalid optional numeric keys and outDir exit 1
+
+    ✔ exits 1: {"timeout":0}
+    ✔ stdout is empty
+    ✔ exits 1: {"timeout":"long"}
+    ✔ stdout is empty
+    ✔ exits 1: {"maxChars":-5}
+    ✔ stdout is empty
+    ✔ exits 1: {"maxFindings":2.5}
+    ✔ stdout is empty
+    ✔ exits 1: {"outDir":""}
+    ✔ stdout is empty
+    ✔ exits 1: {"outDir":7}
+    ✔ stdout is empty
+
+  a configured harness missing from PATH exits 1
+
+    ✔ exits 1 without claude
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1 without codex
+    ✔ stdout is empty
+    ✔ no outDir
+    ✔ exits 1 without pi
+    ✔ stdout is empty
+    ✔ no outDir
+
+  a harness binary that is not executable counts as missing
+
+    ✔ exits 1
+    ✔ stdout is empty
+
+  a harness not named in the config may be absent
+
+    ✔ exits 0 without pi
+
+  config is read from the repository root, not cwd
+
+    ✔ exits 0 from a subdirectory
+
+  init writes a config with the chosen roles and budget
+
+    ✔ exits 0
+    ✔ config written
+    ✔ reviewer
+    ✔ verifier
+    ✔ budget
+
+  a config written by init runs a session
+
+    ✔ init exits 0
+    ✔ the written config passes preflight
+
+  init with no separate reporter writes no reporter key
+
+    ✔ exits 0
+    ✔ no reporter key
+
+  init with a separate reporter writes it
+
+    ✔ exits 0
+    ✔ reporter
+
+  init warns on stderr when reviewer and verifier share a model
+
+    ✔ exits 0
+    ✔ config written
+    ✔ stderr has a warning
+    ✔ stdout is empty
+
+  init with different models prints nothing on stderr
+
+    ✔ exits 0
+    ✔ stderr is empty
+
+  init with an existing config exits non-zero, file unchanged
+
+    ✔ exits non-zero
+    ✔ stdout is empty
+    ✔ file unchanged
+
+  init --force replaces an existing config
+
+    ✔ exits 0
+    ✔ reviewer
+    ✔ budget
+
+  init with an invalid answer exits 1 and writes nothing
+
+    ✔ exits 1
+    ✔ no config
+
+  each persona receives every change and nothing from outDir
+
+    ✔ exits 0
+    ✔ three persona processes
+    ✔ staged
+    ✔ unstaged
+    ✔ untracked
+    ✔ no outDir
+    ✔ staged
+    ✔ unstaged
+    ✔ untracked
+    ✔ no outDir
+    ✔ staged
+    ✔ unstaged
+    ✔ untracked
+    ✔ no outDir
+
+  stdout is exactly the absolute path of the summary
+
+    ✔ exits 0
+    ✔ one line
+    ✔ ends with a newline
+    ✔ absolute path
+    ✔ review_NN/README.md in outDir
+    ✔ exists
+
+  reports and ledger exist with bookkeeping keys
+
+    ✔ exits 0
+    ✔ auditor.md exists
+    ✔ persona
+    ✔ iteration
+    ✔ budget
+    ✔ re is null in iteration 1
+    ✔ scope
+    ✔ mode
+    ✔ content keys kept
+    ✔ red-team.md exists
+    ✔ persona
+    ✔ iteration
+    ✔ budget
+    ✔ re is null in iteration 1
+    ✔ scope
+    ✔ mode
+    ✔ content keys kept
+    ✔ pragmatist.md exists
+    ✔ persona
+    ✔ iteration
+    ✔ budget
+    ✔ re is null in iteration 1
+    ✔ scope
+    ✔ mode
+    ✔ content keys kept
+    ✔ verifier_01.md exists
+    ✔ verifier iteration
+    ✔ verifier budget
+    ✔ verifier re
+    ✔ verifier scope
+    ✔ verifier mode
+    ✔ CLI computes disputed
+    ✔ ledger.json lists every finding
+
+  summary verdict matches the ledger verdict
+
+    ✔ exits 0
+    ✔ ledger verdict
+    ✔ summary verdict
+    ✔ summary has scope
+    ✔ summary has ref
+    ✔ summary has base
+    ✔ summary has mode
+    ✔ summary has input
+    ✔ summary has budget
+    ✔ summary has iterations
+    ✔ summary has outcome
+    ✔ summary has degraded
+    ✔ summary has counts
+    ✔ summary has roles
+    ✔ base is the HEAD sha
+
+  consecutive runs number sessions; numbering passes 99
+
+    ✔ first run exits 0
+    ✔ second run exits 0
+    ✔ review_01
+    ✔ review_02
+    ✔ third run exits 0
+    ✔ review_100
+
+  claude runs read-only, isolated, with the configured model
+
+    ✔ exits 0
+    ✔ five claude processes
+    ✔ invoked as claude
+    ✔ print mode
+    ✔ configured model
+    ✔ read-only tools
+    ✔ strict MCP
+    ✔ empty MCP set
+    ✔ project settings only
+    ✔ no persistence
+    ✔ runs in the repo root
+    ✔ invoked as claude
+    ✔ print mode
+    ✔ configured model
+    ✔ read-only tools
+    ✔ strict MCP
+    ✔ empty MCP set
+    ✔ project settings only
+    ✔ no persistence
+    ✔ runs in the repo root
+    ✔ invoked as claude
+    ✔ print mode
+    ✔ configured model
+    ✔ read-only tools
+    ✔ strict MCP
+    ✔ empty MCP set
+    ✔ project settings only
+    ✔ no persistence
+    ✔ runs in the repo root
+    ✔ invoked as claude
+    ✔ print mode
+    ✔ configured model
+    ✔ read-only tools
+    ✔ strict MCP
+    ✔ empty MCP set
+    ✔ project settings only
+    ✔ no persistence
+    ✔ runs in the repo root
+    ✔ invoked as claude
+    ✔ print mode
+    ✔ configured model
+    ✔ read-only tools
+    ✔ strict MCP
+    ✔ empty MCP set
+    ✔ project settings only
+    ✔ no persistence
+    ✔ runs in the repo root
+
+  stderr has a start and a finish line for each process
+
+    ✔ exits 0
+    ✔ auditor: two lines
+    ✔ auditor: finish line has a duration
+    ✔ red-team: two lines
+    ✔ red-team: finish line has a duration
+    ✔ pragmatist: two lines
+    ✔ pragmatist: finish line has a duration
+    ✔ verifier: two lines
+    ✔ verifier: finish line has a duration
+
+  only the CLI writes into the session directory
+
+    ✔ exits 0
+    ✔ exactly the files the CLI writes
+    ✔ no agent is given a session path
+    ✔ no output file for claude
+    ✔ no agent is given a session path
+    ✔ no output file for claude
+    ✔ no agent is given a session path
+    ✔ no output file for claude
+    ✔ no agent is given a session path
+    ✔ no output file for claude
+    ✔ no agent is given a session path
+    ✔ no output file for claude
+    ✔ written from captured output
+
+  codex verifier runs exec read-only, ephemeral, no user config
+
+    ✔ exits 0
+    ✔ one codex verifier process
+    ✔ exec subcommand
+    ✔ model
+    ✔ read-only sandbox
+    ✔ ephemeral
+    ✔ no user config
+    ✔ final message file
+    ✔ prompt on stdin
+    ✔ report is the final message file
+    ✔ not aborted
+
+  a claude role with effort passes --effort
+
+    ✔ exits 0
+    ✔ every role ran
+    ✔ effort flag
+    ✔ effort flag
+    ✔ effort flag
+    ✔ effort flag
+    ✔ effort flag
+
+  a codex role with effort passes model_reasoning_effort
+
+    ✔ exits 0
+    ✔ every role ran
+    ✔ config override
+    ✔ prompt still from stdin
+    ✔ config override
+    ✔ prompt still from stdin
+    ✔ config override
+    ✔ prompt still from stdin
+    ✔ config override
+    ✔ prompt still from stdin
+    ✔ config override
+    ✔ prompt still from stdin
+
+  a pi role with effort passes --thinking
+
+    ✔ exits 0
+    ✔ every role ran
+    ✔ thinking flag
+    ✔ thinking flag
+    ✔ thinking flag
+    ✔ thinking flag
+    ✔ thinking flag
+
+  a role without effort passes no effort flag
+
+    ✔ exits 0: claude
+    ✔ every role ran
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ exits 0: codex
+    ✔ every role ran
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ exits 0: pi
+    ✔ every role ran
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+    ✔ no --effort
+    ✔ no --thinking
+    ✔ no config override
+    ✔ no reasoning effort
+
+  the summary roles carry effort only when it is set
+
+    ✔ exits 0
+    ✔ reviewer effort
+    ✔ verifier effort
+    ✔ exits 0
+    ✔ no effort key
+    ✔ no effort key
+    ✔ no effort key
+
+  pi reviewer runs in print mode with read-only tools, isolated
+
+    ✔ exits 0
+    ✔ three pi persona processes
+    ✔ print mode
+    ✔ model
+    ✔ read-only tools
+    ✔ no session
+    ✔ no MCP
+    ✔ no extensions
+    ✔ no skills
+    ✔ context files stay enabled
+    ✔ prompt on stdin
+    ✔ runs in the repo root
+    ✔ print mode
+    ✔ model
+    ✔ read-only tools
+    ✔ no session
+    ✔ no MCP
+    ✔ no extensions
+    ✔ no skills
+    ✔ context files stay enabled
+    ✔ prompt on stdin
+    ✔ runs in the repo root
+    ✔ print mode
+    ✔ model
+    ✔ read-only tools
+    ✔ no session
+    ✔ no MCP
+    ✔ no extensions
+    ✔ no skills
+    ✔ context files stay enabled
+    ✔ prompt on stdin
+    ✔ runs in the repo root
+
+  a session with pi reviewer and codex verifier completes
+
+    ✔ exits 0
+    ✔ summary path printed
+    ✔ reviewer role
+    ✔ verifier role
+    ✔ verifier ruled
+    ✔ verdict from the rulings
+
+  a branch ref is diffed from the merge-base
+
+    ✔ exits 0
+    ✔ feature commit
+    ✔ nothing from main after the branch point
+    ✔ feature commit
+    ✔ nothing from main after the branch point
+    ✔ feature commit
+    ✔ nothing from main after the branch point
+    ✔ base is the merge-base
+    ✔ ref recorded
+
+  a scope path limits the diff to that directory
+
+    ✔ exits 0
+    ✔ three persona processes
+    ✔ edit in scope
+    ✔ new file in scope
+    ✔ no edit outside
+    ✔ no new file outside
+    ✔ edit in scope
+    ✔ new file in scope
+    ✔ no edit outside
+    ✔ no new file outside
+    ✔ edit in scope
+    ✔ new file in scope
+    ✔ no edit outside
+    ✔ no new file outside
+    ✔ scope recorded
+    ✔ no ref
+    ✔ base is HEAD
+
+  scope and a sha diff that directory against the sha
+
+    ✔ exits 0
+    ✔ three persona processes
+    ✔ commits after the sha, in scope
+    ✔ nothing outside the scope
+    ✔ commits after the sha, in scope
+    ✔ nothing outside the scope
+    ✔ commits after the sha, in scope
+    ✔ nothing outside the scope
+    ✔ base is the sha
+    ✔ ref recorded
+    ✔ scope recorded
+
+  a sha is used as given, not as a merge-base
+
+    ✔ exits 0
+    ✔ base is the sha itself
+
+  an effort outside the harness's set is a setup error
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+
+  a non-string effort is a setup error
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+
+  an invalid reporter effort is a setup error
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+
+  a name that is both a directory and a branch exits 1
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+
+  a name that is neither a path nor a revision exits 1
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+
+  a ref that does not resolve, after a scope, exits 1
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session directory
+    ✔ no harness started
+    ✔ exits 0
+    ✔ an iteration 2 ran
+    ✔ auditor gets the verifier section for AUD-01
+    ✔ auditor gets its own open finding
+    ✔ red-team ran
+    ✔ pragmatist ran
+    ✔ red-team does not
+    ✔ pragmatist does not
+    ✔ a confirmed ruling is not sent back
+    ✔ exits 0
+    ✔ confirmed RED-01 listed
+    ✔ confirmed RED-03 listed
+    ✔ a confirmed ruling is not sent back
+    ✔ next free ID is RED-04
+    ✔ and not past it
+
+  the iteration-2 verifier gets its own section for each defended ID
+
+    ✔ exits 0
+    ✔ it gets the defense
+    ✔ it gets its iteration-1 section for AUD-01
+    ✔ not its section for an undefended ID
+
+  a section under another persona's ID does not replace it
+
+    ✔ exits 0
+    ✔ auditor gets its own section for AUD-01
+    ✔ not the pragmatist's section
+
+  disputed: 0 ends the session as converged
+
+    ✔ exits 0
+    ✔ two iterations ran
+    ✔ the last verifier disputes nothing
+    ✔ outcome
+    ✔ iterations
+    ✔ budget from the config
+
+  with disputes every iteration the budget runs out
+
+    ✔ exits 0
+    ✔ exactly budget iterations
+    ✔ outcome
+    ✔ iterations
+    ✔ still-disputed findings are unresolved
+
+  all three personas run in every iteration
+
+    ✔ exits 0
+    ✔ three iterations
+    ✔ iteration 1: every persona
+    ✔ iteration 2: every persona
+    ✔ iteration 3: every persona
+    ✔ one call each, no extras
+
+  --budget 2 overrides a config budget of 3
+
+    ✔ exits 0
+    ✔ two iterations ran
+    ✔ summary budget
+    ✔ iterations
+    ✔ outcome
+    ✔ reports carry the effective budget
+    ✔ the ledger closes disputes at the effective budget
+
+  --budget 0 exits 1 before any session exists
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session
+    ✔ no harness ran
+
+  --budget abc exits 1 before any session exists
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session
+    ✔ no harness ran
+
+  --budget 1.5 exits 1 before any session exists
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session
+    ✔ no harness ran
+
+  --budget -1 exits 1 before any session exists
+
+    ✔ exits 1
+    ✔ stdout is empty
+    ✔ no session
+    ✔ no harness ran
+
+  --budget with no value exits 1 before any session exists
+
+    ✔ exits 1
+    ✔ no session
+
+  --debug writes one prompt file per process, equal to its stdin
+
+    ✔ exits 0
+    ✔ debug/ exists
+    ✔ one prompt per process
+    ✔ each prompt equals its stdin
+
+  --debug writes raw stdout and stderr per process, even on failure
+
+    ✔ exits 0
+    ✔ six invocations: the failing persona is retried
+    ✔ 01-auditor: stdout file
+    ✔ 01-auditor: stderr file
+    ✔ 01-auditor: raw stdout
+    ✔ 01-auditor: raw stderr
+    ✔ 02-red-team: stdout file
+    ✔ 02-red-team: stderr file
+    ✔ 02-red-team: raw stdout
+    ✔ 02-red-team: raw stderr
+    ✔ 03-pragmatist: stdout file
+    ✔ 03-pragmatist: stderr file
+    ✔ 03-pragmatist: raw stdout
+    ✔ 03-pragmatist: raw stderr
+    ✔ 04-pragmatist-retry: stdout file
+    ✔ 04-pragmatist-retry: stderr file
+    ✔ 04-pragmatist-retry: raw stdout
+    ✔ 04-pragmatist-retry: raw stderr
+    ✔ 05-verifier: stdout file
+    ✔ 05-verifier: stderr file
+    ✔ 05-verifier: raw stdout
+    ✔ 05-verifier: raw stderr
+    ✔ 06-reporter: stdout file
+    ✔ 06-reporter: stderr file
+    ✔ 06-reporter: raw stdout
+    ✔ 06-reporter: raw stderr
+
+  without --debug no debug/ directory exists
+
+    ✔ exits 0
+    ✔ session directory exists
+    ✔ no debug/
+
+  a clean tree runs in full mode with every tracked file
+
+    ✔ exits 0
+    ✔ summary mode is full
+    ✔ three persona processes
+    ✔ first tracked file
+    ✔ second tracked file
+    ✔ first tracked file
+    ✔ second tracked file
+    ✔ first tracked file
+    ✔ second tracked file
+
+  full mode skips binary, lock, minified, empty, and outDir files
+
+    ✔ exits 0
+    ✔ three persona processes
+    ✔ kept file
+    ✔ no BINARY_MARKER
+    ✔ no LOCKFILE_MARKER
+    ✔ no YARN_LOCK_MARKER
+    ✔ no MINIFIED_MARKER
+    ✔ no EMPTY_FILE_MARKER
+    ✔ no OUTDIR_MARKER
+    ✔ kept file
+    ✔ no BINARY_MARKER
+    ✔ no LOCKFILE_MARKER
+    ✔ no YARN_LOCK_MARKER
+    ✔ no MINIFIED_MARKER
+    ✔ no EMPTY_FILE_MARKER
+    ✔ no OUTDIR_MARKER
+    ✔ kept file
+    ✔ no BINARY_MARKER
+    ✔ no LOCKFILE_MARKER
+    ✔ no YARN_LOCK_MARKER
+    ✔ no MINIFIED_MARKER
+    ✔ no EMPTY_FILE_MARKER
+    ✔ no OUTDIR_MARKER
+
+  a clean scope with only excluded files exits 2, no session
+
+    ✔ exits 2
+    ✔ stdout is empty
+    ✔ no review_NN directory
+    ✔ no harness started
+
+  full-mode persona and verifier reports carry mode: full
+
+    ✔ exits 0
+    ✔ auditor mode
+    ✔ red-team mode
+    ✔ pragmatist mode
+    ✔ verifier mode
+
+  malformed persona output is retried once with the error appended
+
+    ✔ exits 0
+    ✔ the auditor is invoked twice
+    ✔ the retry starts with the original prompt
+    ✔ and has the error appended
+    ✔ the retry report is written
+    ✔ its finding is ruled
+
+  a persona that hangs past timeout is killed and retried once
+
+    ✔ exits 0
+    ✔ the auditor is invoked twice
+    ✔ the hung fake and its descendant
+    ✔ no process is left
+    ✔ the retry report is written
+
+  a retry that still omits a disputed ID records it as dropped
+
+    ✔ exits 0
+    ✔ the auditor is retried
+    ✔ AUD-01 is withdrawn
+    ✔ and marked dropped
+    ✔ not a failure
+
+  a persona that fails twice is left out; the session is degraded
+
+    ✔ exits 0
+    ✔ the pragmatist is invoked twice
+    ✔ no pragmatist report
+    ✔ the other personas reported
+    ✔ the verifier still ran
+    ✔ without the failed persona
+    ✔ the verifier report is written
+    ✔ degraded: true
+
+  all three personas failing in iteration 1 exits 1 with a summary
+
+    ✔ exits 1
+    ✔ stdout is the summary path
+    ✔ auditor is retried
+    ✔ red-team is retried
+    ✔ pragmatist is retried
+    ✔ the verifier never runs
+    ✔ the session README.md exists
+    ✔ degraded: true
+
+  more than maxFindings new findings triggers a retry
+
+    ✔ exits 0
+    ✔ the auditor is retried
+    ✔ only the retry's findings are kept
+
+  a finding ID with the wrong prefix triggers a retry
+
+    ✔ exits 0
+    ✔ the auditor is retried
+    ✔ only the retry's findings are kept
+
+  re-filing a confirmed ID triggers a retry
+
+    ✔ exits 0
+    ✔ the auditor is retried in iteration 2
+    ✔ AUD-01 stays confirmed
+    ✔ converged
+
+  a verifier report missing a ruling for an open ID is retried
+
+    ✔ exits 0
+    ✔ the verifier is invoked twice
+    ✔ the retry's ruling is used
+    ✔ converged
+
+  a persona finding with no body section triggers a retry
+
+    ✔ exits 0
+    ✔ the auditor is retried
+    ✔ the retry is used
+
+  a verifier ruling with no body section triggers a retry
+
+    ✔ exits 0
+    ✔ the verifier is invoked twice
+    ✔ converged
+
+  every reviewer_NN has a README.md whose links resolve
+
+    ✔ exits 0
+    ✔ two reviewer directories
+    ✔ reviewer_01 index
+    ✔ links auditor.md
+    ✔ links pragmatist.md
+    ✔ links red-team.md
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-GO9HcA/.scratch/review_01/reviewer_01/auditor.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-GO9HcA/.scratch/review_01/reviewer_01/red-team.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-GO9HcA/.scratch/review_01/reviewer_01/pragmatist.md exists
+    ✔ reviewer_02 index
+    ✔ links auditor.md
+    ✔ links pragmatist.md
+    ✔ links red-team.md
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-GO9HcA/.scratch/review_01/reviewer_02/auditor.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-GO9HcA/.scratch/review_01/reviewer_02/red-team.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-GO9HcA/.scratch/review_01/reviewer_02/pragmatist.md exists
+
+  a failed persona is in the reviewer index, links still resolve
+
+    ✔ exits 0
+    ✔ index exists
+    ✔ links the two reports written
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-gmVIMw/.scratch/review_01/reviewer_01/auditor.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-gmVIMw/.scratch/review_01/reviewer_01/red-team.md exists
+
+  every link in the session README resolves; all reports are linked
+
+    ✔ exits 0
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/reviewer_01/auditor.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/reviewer_02/auditor.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/verifier_01.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/verifier_02.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/reviewer_01/pragmatist.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/verifier_01.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/reviewer_01/red-team.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/verifier_01.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/reviewer_01/README.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/verifier_01.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/reviewer_02/README.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-m9cRCA/.scratch/review_01/verifier_02.md exists
+    ✔ two indexes, two verifier reports
+    ✔ links reviewer_01/README.md
+    ✔ links reviewer_02/README.md
+    ✔ links verifier_01.md
+    ✔ links verifier_02.md
+
+  a verifier abort leaves no dangling link in the session README
+
+    ✔ exits 1
+    ✔ aborted
+    ✔ links the reviewer index
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-oWlctA/.scratch/review_01/reviewer_01/auditor.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-oWlctA/.scratch/review_01/reviewer_01/pragmatist.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-oWlctA/.scratch/review_01/reviewer_01/red-team.md exists
+    ✔ /private/var/folders/wc/j7p9ktnx3d99v5xm95s9h2480000gn/T/adversary-repo-oWlctA/.scratch/review_01/reviewer_01/README.md exists
+
+  a confirmed finding's persona and verifier sections are copied verbatim
+
+    ✔ exits 0
+    ✔ the report keeps the detail
+    ✔ the report keeps the evidence
+    ✔ persona section in the summary
+    ✔ verifier section in the summary
+    ✔ RED-01 evidence in the summary
+    ✔ PRA-01 evidence in the summary
+
+  a defended, then confirmed finding has its filing and the confirming evidence verbatim
+
+    ✔ exits 0
+    ✔ the filed section
+    ✔ the confirming section
+
+  summary counts match the final statuses in ledger.json
+
+    ✔ exits 0
+    ✔ counts
+    ✔ exits 0
+    ✔ counts
+
+  summary frontmatter has every key with session values
+
+    ✔ exits 0
+    ✔ exactly the spec keys
+    ✔ scope
+    ✔ no ref given
+    ✔ base
+    ✔ mode
+    ✔ input
+    ✔ budget
+    ✔ iterations
+    ✔ outcome
+    ✔ verdict
+    ✔ degraded
+    ✔ roles, reporter defaulting to the verifier
+
+  input over maxChars sends a manifest of paths, not contents
+
+    ✔ exits 0
+    ✔ summary input is manifest
+    ✔ three personas and the verifier
+    ✔ path staged.txt
+    ✔ path unstaged.txt
+    ✔ path untracked.txt
+    ✔ no STAGED_CHANGE
+    ✔ no UNSTAGED_CHANGE
+    ✔ no UNTRACKED_CHANGE
+    ✔ path staged.txt
+    ✔ path unstaged.txt
+    ✔ path untracked.txt
+    ✔ no STAGED_CHANGE
+    ✔ no UNSTAGED_CHANGE
+    ✔ no UNTRACKED_CHANGE
+    ✔ path staged.txt
+    ✔ path unstaged.txt
+    ✔ path untracked.txt
+    ✔ no STAGED_CHANGE
+    ✔ no UNSTAGED_CHANGE
+    ✔ no UNTRACKED_CHANGE
+    ✔ path staged.txt
+    ✔ path unstaged.txt
+    ✔ path untracked.txt
+    ✔ no STAGED_CHANGE
+    ✔ no UNSTAGED_CHANGE
+    ✔ no UNTRACKED_CHANGE
+
+  the diff-mode manifest carries a diff stat row per file
+
+    ✔ exits 0
+    ✔ stat row for staged.txt
+    ✔ stat row for unstaged.txt
+    ✔ stat row for untracked.txt
+    ✔ stat row for staged.txt
+    ✔ stat row for unstaged.txt
+    ✔ stat row for untracked.txt
+    ✔ stat row for staged.txt
+    ✔ stat row for unstaged.txt
+    ✔ stat row for untracked.txt
+    ✔ stat row for staged.txt
+    ✔ stat row for unstaged.txt
+    ✔ stat row for untracked.txt
+
+  full-mode input over maxChars lists the files, no contents or stat
+
+    ✔ exits 0
+    ✔ summary mode is full
+    ✔ summary input is manifest
+    ✔ three personas and the verifier
+    ✔ path src/a.ts
+    ✔ no stat src/a.ts
+    ✔ path lib/b.md
+    ✔ no stat lib/b.md
+    ✔ no TRACKED_A
+    ✔ no TRACKED_B
+    ✔ path src/a.ts
+    ✔ no stat src/a.ts
+    ✔ path lib/b.md
+    ✔ no stat lib/b.md
+    ✔ no TRACKED_A
+    ✔ no TRACKED_B
+    ✔ path src/a.ts
+    ✔ no stat src/a.ts
+    ✔ path lib/b.md
+    ✔ no stat lib/b.md
+    ✔ no TRACKED_A
+    ✔ no TRACKED_B
+    ✔ path src/a.ts
+    ✔ no stat src/a.ts
+    ✔ path lib/b.md
+    ✔ no stat lib/b.md
+    ✔ no TRACKED_A
+    ✔ no TRACKED_B
+
+  input under maxChars is inline in the summary frontmatter
+
+    ✔ exits 0
+    ✔ summary input is inline
+    ✔ contents inline
+    ✔ contents inline
+    ✔ contents inline
+    ✔ contents inline
+
+  a verifier that fails twice aborts; its findings are unruled
+
+    ✔ exits 1
+    ✔ stdout is the summary path
+    ✔ the verifier is retried once
+    ✔ outcome: aborted
+    ✔ every finding of the iteration is unruled
+
+  SIGINT while personas hang exits 130 and kills every child
+
+    ✔ exits 130
+    ✔ stdout is the summary path
+    ✔ three hung fakes and descendants
+    ✔ no process is left
+
+  after SIGINT the outcome is interrupted and no reporter runs
+
+    ✔ exits 130
+    ✔ outcome: interrupted
+    ✔ only the three personas were invoked
+    ✔ the reporter model was never invoked
+
+  SIGINT during iteration 2 keeps iteration 1's rulings
+
+    ✔ exits 130
+    ✔ one verifier pass ran
+    ✔ iteration 2 had started
+    ✔ iteration 1 rulings are kept
+    ✔ outcome: interrupted
+
+  no reporter config: the verifier role reports once
+
+    ✔ exits 0
+    ✔ the reporter runs once
+    ✔ on the verifier harness
+    ✔ with the verifier model
+    ✔ the ledger has findings
+    ✔ stdin names AUD-01
+    ✔ stdin names RED-01
+    ✔ stdin names PRA-01
+
+  a configured reporter runs on its own harness and model
+
+    ✔ exits 0
+    ✔ the reporter runs once
+    ✔ on the reporter harness
+    ✔ with the reporter model
+    ✔ personas and verifier stay on their roles
+
+  an Overview naming an unknown ID is retried once
+
+    ✔ exits 0
+    ✔ the reporter is invoked twice
+    ✔ the first prompt is plain
+    ✔ the retry repeats the original prompt
+    ✔ the appended error names the unknown ID
+    ✔ the retried Overview is used
+
+  a reporter failing twice leaves a summary without it
+
+    ✔ exits 0
+    ✔ the reporter is retried
+    ✔ stdout is the summary path
+    ✔ the session README.md exists
+    ✔ the failed reporter output is absent
+
+  the reporter Overview is in the session README.md
+
+    ✔ exits 0
+    ✔ the reporter runs once
+    ✔ the Overview is copied
+
+  orchestrator skill: prompt files are installed
+
+    ✔ auditor prompt is not empty
+    ✔ adversary prompt is not empty
+    ✔ pragmatist prompt is not empty
+    ✔ round1 prompt is not empty
+    ✔ round2 prompt is not empty
+
+  orchestrator skill: scripts run from an installed copy
+
+    ✔ collect a directory exits 0
+    ✔ source block written
+    ✔ file list is not empty
+    ✔ bare --diff (against HEAD) exits 0
+    ✔ diff block written
+    ✔ diff with an untracked file exits 0
+    ✔ untracked file is in the diff file list
+    ✔ untracked file adds to the diff block
+    ✔ diff whose only change is an untracked file exits 0
+    ✔ combine exits 0
+    ✔ synthesize exits 0
+    ✔ report.md written
+    ✔ report.json written
+    ✔ report.html written
+    ✔ report has findings
+
+  helpers removed every temp directory and child process
+
+    ✔ tests created temp directories
+    ✔ none are still tracked
+    ✔ none exist on disk
+    ✔ no CLI child is running
+    ✔ tests created temp directories
+    ✔ none are still tracked
+    ✔ none exist on disk
+    ✔ no CLI child is running
+    ✔ tests created temp directories
+    ✔ none are still tracked
+    ✔ none exist on disk
+    ✔ no CLI child is running
+    ✔ tests created temp directories
+    ✔ none are still tracked
+    ✔ none exist on disk
+    ✔ no CLI child is running
+    ✔ tests created temp directories
+    ✔ none are still tracked
+    ✔ none exist on disk
+    ✔ no CLI child is running
+    ✔ tests created temp directories
+    ✔ none are still tracked
+    ✔ none exist on disk
+    ✔ no CLI child is running
+    ✔ tests created temp directories
+    ✔ none are still tracked
+    ✔ none exist on disk
+    ✔ no CLI child is running
+    ✔ tests created temp directories
+    ✔ none are still tracked
+    ✔ none exist on disk
+    ✔ no CLI child is running
+
+
+  total:     988
+  passing:   988
+  duration:  24.5s
+
+

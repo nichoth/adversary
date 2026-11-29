@@ -82,6 +82,28 @@ Single-context layout. See `docs/agents/domain.md`.
   hanging. Rendered prompts are discarded in that mode.
 - Tests drive prompts with `runCli(args, { input })`, one line per
   prompt. A `select` takes a 1-based digit (its number-key shortcut).
+- Each role takes three piped lines: harness digit, model, effort
+  (empty for default). Adding a prompt to `askRole` shifts every piped
+  `init` answer list in `test/cli.ts`, including multi-line ones.
+- On a terminal only, `askRole` shows `select` lists built by the pure
+  functions in `src/choices.ts` (`modelChoices`, `startModel`,
+  `effortChoices`); a `null` choice value means "Other" (free-text
+  model) or "default" (no `effort` key). Piped mode never shows a list,
+  so the piped line order does not depend on these. Model ID lists and
+  effort sets live together in `src/models.ts`. Unit-test the builders
+  in `test/choices.ts`; list rendering is not tested.
+- The codex model list comes from `codex debug models` (then
+  `--bundled`), run only on a terminal by `codexCatalog` in `init.ts`.
+  Its JSON is `{ models: [{ slug, description, visibility, priority,
+  default_reasoning_level, supported_reasoning_levels: [{ effort }] }] }`
+  (about 900 KB, so keep a large `maxBuffer`). `parseCodexCatalog`
+  returns `[]` for anything unusable, and an empty catalog means
+  fallback. Piped-mode tests prove codex is never run by asserting the
+  fake harness log is empty.
+- `init` loads the codex catalog once per run (`lazy` in `choices.ts`)
+  and shares it across roles. `codexEffortChoices` keeps only catalog
+  levels in `EFFORTS.codex`, so a list choice always passes
+  `validateConfig`; widen `EFFORTS` when codex adds a level.
 - Piped `init` prints nothing on success, so stderr is empty unless a
   warning fires; tests can assert on that without matching text.
 ## Session pipeline (`src/session.ts` and friends)
@@ -114,6 +136,16 @@ Single-context layout. See `docs/agents/domain.md`.
 - One file per harness exports its argv builder; `index.ts` maps each
   harness to `{ lastMessageFile, args }`. Flag names were checked against
   the locally installed `codex exec --help` and `pi --help`.
+- Per-harness effort levels live in `src/models.ts` (`EFFORTS`);
+  `parseRole` validates `effort` against them. Each adapter's argv
+  builder takes `(model, effort, lastMessageFile)` and adds its effort
+  flag only when set. codex applies `-c key=value` overrides even with
+  `--ignore-user-config` (checked on codex-cli 0.172.0), so `-c` is how
+  to pass codex settings.
+- `expectSetupError(t, ctx, args, config?)` in `test/cli.ts` takes an
+  optional config for invalid-config tests.
+- `npx tsc --noEmit -p tsconfig.json` lists every file it reads; filter
+  its output with `grep error`.
 - codex writes its final message to `--output-last-message`. The CLI
   passes a file in a fresh `mkdtemp` dir under the OS temp dir (never
   the session dir) and removes it after reading. Exit 0 with no file is

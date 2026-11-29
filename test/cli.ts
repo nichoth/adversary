@@ -68,8 +68,8 @@ function readConfig (ctx:Ctx):Record<string, unknown> {
 test('init writes a config with the chosen roles and budget', async t => {
     await withRepo(async ctx => {
         const res = await init(ctx, [
-            '1', 'rev-model',
-            '2', 'ver-model',
+            '1', 'rev-model', '',
+            '2', 'ver-model', '',
             'n',
             '5'
         ])
@@ -86,11 +86,94 @@ test('init writes a config with the chosen roles and budget', async t => {
     })
 })
 
+test('init writes an effort line as effort on the role', async t => {
+    await withRepo(async ctx => {
+        const res = await init(ctx, [
+            '1', 'rev-model', 'high',
+            '2', 'ver-model', 'ultra',
+            'n',
+            '5'
+        ])
+        t.equal(res.code, 0, 'exits 0')
+        const config = validateConfig(readConfig(ctx))
+        t.deepEqual(config.reviewer,
+            { harness: 'claude', model: 'rev-model', effort: 'high' },
+            'reviewer effort')
+        t.deepEqual(config.verifier,
+            { harness: 'codex', model: 'ver-model', effort: 'ultra' },
+            'verifier effort')
+    })
+})
+
+test('piped init with codex never runs codex', async t => {
+    await withRepo(async ctx => {
+        const res = await init(ctx, [
+            '2', 'rev-model', 'high',
+            '2', 'ver-model', '',
+            'y',
+            '2', 'rep-model', 'low',
+            '3'
+        ])
+        t.equal(res.code, 0, 'exits 0')
+        t.deepEqual(ctx.fake.calls(), [], 'no call to the fake codex')
+        const config = validateConfig(readConfig(ctx))
+        t.deepEqual(config.reviewer,
+            { harness: 'codex', model: 'rev-model', effort: 'high' },
+            'reviewer')
+        t.deepEqual(config.verifier, { harness: 'codex', model: 'ver-model' },
+            'verifier')
+        t.deepEqual(config.reporter,
+            { harness: 'codex', model: 'rep-model', effort: 'low' },
+            'reporter')
+    })
+})
+
+test('init with an empty effort line writes no effort key', async t => {
+    await withRepo(async ctx => {
+        const res = await init(ctx, ['1', 'a', '', '2', 'b', '', 'n', '3'])
+        t.equal(res.code, 0, 'exits 0')
+        const raw = readConfig(ctx)
+        for (const role of ['reviewer', 'verifier']) {
+            t.ok(!('effort' in (raw[role] as object)), `no ${role} effort`)
+        }
+    })
+})
+
+test('init with an effort outside the harness set exits 1, writes nothing',
+    async t => {
+        // 'ultra' is a codex level, not a claude one; 'off' is pi only
+        for (const answers of [
+            ['1', 'a', 'ultra', '2', 'b', '', 'n', '3'],
+            ['1', 'a', '', '2', 'b', 'off', 'n', '3'],
+            ['1', 'a', '', '2', 'b', '', 'y', '3', 'c', 'bogus', '3'],
+        ]) {
+            await withRepo(async ctx => {
+                const res = await init(ctx, answers)
+                t.equal(res.code, 1, 'exits 1')
+                t.equal(res.stdout, '', 'stdout is empty')
+                t.ok(!ctx.repo.exists('.adversary.jsonc'), 'no config')
+            })
+        }
+    })
+
+test('init writes a separate reporter its own effort', async t => {
+    await withRepo(async ctx => {
+        const res = await init(ctx, ['1', 'a', '', '2', 'b', 'low', 'y',
+            '3', 'c', 'minimal', '3'])
+        t.equal(res.code, 0, 'exits 0')
+        const raw = readConfig(ctx)
+        t.deepEqual(raw.reporter,
+            { harness: 'pi', model: 'c', effort: 'minimal' }, 'reporter')
+        t.deepEqual(raw.verifier,
+            { harness: 'codex', model: 'b', effort: 'low' }, 'verifier')
+    })
+})
+
 test('a config written by init runs a session', async t => {
     await withRepo(async ctx => {
         // budget 1: the canned reports are only valid in iteration 1
-        const res = await init(ctx, ['1', 'rev-model', '1', 'ver-model',
-            'n', '1'])
+        const res = await init(ctx, ['1', 'rev-model', 'high',
+            '1', 'ver-model', '', 'n', '1'])
         t.equal(res.code, 0, 'init exits 0')
         makeChanges(ctx.repo)
         ctx.fake.setScenario({ responses: cannedScenario() })
@@ -101,7 +184,7 @@ test('a config written by init runs a session', async t => {
 
 test('init with no separate reporter writes no reporter key', async t => {
     await withRepo(async ctx => {
-        const res = await init(ctx, ['1', 'a', '2', 'b', 'n', '3'])
+        const res = await init(ctx, ['1', 'a', '', '2', 'b', '', 'n', '3'])
         t.equal(res.code, 0, 'exits 0')
         t.ok(!('reporter' in readConfig(ctx)), 'no reporter key')
     })
@@ -109,7 +192,8 @@ test('init with no separate reporter writes no reporter key', async t => {
 
 test('init with a separate reporter writes it', async t => {
     await withRepo(async ctx => {
-        const res = await init(ctx, ['1', 'a', '2', 'b', 'y', '3', 'c', '3'])
+        const res = await init(ctx, ['1', 'a', '', '2', 'b', '', 'y',
+            '3', 'c', '', '3'])
         t.equal(res.code, 0, 'exits 0')
         t.deepEqual(readConfig(ctx).reporter, { harness: 'pi', model: 'c' },
             'reporter')
@@ -119,7 +203,8 @@ test('init with a separate reporter writes it', async t => {
 test('init warns on stderr when reviewer and verifier share a model',
     async t => {
         await withRepo(async ctx => {
-            const res = await init(ctx, ['1', 'same', '2', 'same', 'n', '3'])
+            const res = await init(ctx, ['1', 'same', '', '2', 'same', '',
+                'n', '3'])
             t.equal(res.code, 0, 'exits 0')
             t.ok(ctx.repo.exists('.adversary.jsonc'), 'config written')
             t.ok(res.stderr.trim().length > 0, 'stderr has a warning')
@@ -129,7 +214,7 @@ test('init warns on stderr when reviewer and verifier share a model',
 
 test('init with different models prints nothing on stderr', async t => {
     await withRepo(async ctx => {
-        const res = await init(ctx, ['1', 'a', '2', 'b', 'n', '3'])
+        const res = await init(ctx, ['1', 'a', '', '2', 'b', '', 'n', '3'])
         t.equal(res.code, 0, 'exits 0')
         t.equal(res.stderr, '', 'stderr is empty')
     })
@@ -141,7 +226,7 @@ test('init with an existing config exits non-zero, file unchanged',
     async t => {
         await withRepo(async ctx => {
             ctx.repo.writeConfig(EXISTING)
-            const res = await init(ctx, ['1', 'a', '2', 'b', 'n', '3'])
+            const res = await init(ctx, ['1', 'a', '', '2', 'b', '', 'n', '3'])
             t.ok(res.code !== 0 && res.code !== null, 'exits non-zero')
             t.equal(res.stdout, '', 'stdout is empty')
             const text = fs.readFileSync(
@@ -155,7 +240,8 @@ test('init with an existing config exits non-zero, file unchanged',
 test('init --force replaces an existing config', async t => {
     await withRepo(async ctx => {
         ctx.repo.writeConfig(EXISTING)
-        const res = await init(ctx, ['3', 'a', '1', 'b', 'n', '4'], ['--force'])
+        const res = await init(ctx, ['3', 'a', '', '1', 'b', '', 'n', '4'],
+            ['--force'])
         t.equal(res.code, 0, 'exits 0')
         const config = validateConfig(readConfig(ctx))
         t.deepEqual(config.reviewer, { harness: 'pi', model: 'a' }, 'reviewer')
@@ -165,7 +251,7 @@ test('init --force replaces an existing config', async t => {
 
 test('init with an invalid answer exits 1 and writes nothing', async t => {
     await withRepo(async ctx => {
-        const res = await init(ctx, ['1', '', '2', 'b', 'n', '3'])
+        const res = await init(ctx, ['1', '', '', '2', 'b', '', 'n', '3'])
         t.equal(res.code, 1, 'exits 1')
         t.ok(!ctx.repo.exists('.adversary.jsonc'), 'no config')
     })
@@ -544,6 +630,104 @@ test('codex verifier runs exec read-only, ephemeral, no user config',
         })
     })
 
+/**
+ * A one-iteration session with every role on `harness`, at `effort`
+ * when given. Returns the argv of every call.
+ */
+async function effortSession (
+    ctx:Ctx,
+    harness:string,
+    effort?:string
+):Promise<{ res:RunResult, argvs:string[][] }> {
+    ctx.repo.writeConfig(effortConfig(harness, effort))
+    makeChanges(ctx.repo)
+    ctx.fake.setScenario({
+        responses: cannedScenario().map(r => ({ ...r, lastMessage: r.stdout }))
+    })
+    const res = await run(ctx)
+    return { res, argvs: ctx.fake.calls().map(c => c.argv) }
+}
+
+/** The value after each `-c`, as codex reads config overrides. */
+function configOverrides (argv:string[]):string[] {
+    return argv.flatMap((a, i) => a === '-c' ? [argv[i + 1]] : [])
+}
+
+test('a claude role with effort passes --effort', async t => {
+    await withRepo(async ctx => {
+        const { res, argvs } = await effortSession(ctx, 'claude', 'xhigh')
+        t.equal(res.code, 0, 'exits 0')
+        t.ok(argvs.length >= 5, 'every role ran')
+        for (const argv of argvs) {
+            t.equal(flagValue(argv, '--effort'), 'xhigh', 'effort flag')
+        }
+    })
+})
+
+test('a codex role with effort passes model_reasoning_effort', async t => {
+    await withRepo(async ctx => {
+        const { res, argvs } = await effortSession(ctx, 'codex', 'ultra')
+        t.equal(res.code, 0, 'exits 0')
+        t.ok(argvs.length >= 5, 'every role ran')
+        for (const argv of argvs) {
+            t.deepEqual(configOverrides(argv),
+                ['model_reasoning_effort=ultra'], 'config override')
+            t.equal(argv[argv.length - 1], '-', 'prompt still from stdin')
+        }
+    })
+})
+
+test('a pi role with effort passes --thinking', async t => {
+    await withRepo(async ctx => {
+        const { res, argvs } = await effortSession(ctx, 'pi', 'minimal')
+        t.equal(res.code, 0, 'exits 0')
+        t.ok(argvs.length >= 5, 'every role ran')
+        for (const argv of argvs) {
+            t.equal(flagValue(argv, '--thinking'), 'minimal',
+                'thinking flag')
+        }
+    })
+})
+
+test('a role without effort passes no effort flag', async t => {
+    for (const harness of ['claude', 'codex', 'pi']) {
+        await withRepo(async ctx => {
+            const { res, argvs } = await effortSession(ctx, harness)
+            t.equal(res.code, 0, 'exits 0: ' + harness)
+            t.ok(argvs.length >= 5, 'every role ran')
+            for (const argv of argvs) {
+                t.ok(!argv.includes('--effort'), 'no --effort')
+                t.ok(!argv.includes('--thinking'), 'no --thinking')
+                t.ok(!argv.includes('-c'), 'no config override')
+                t.ok(!argv.some(a => a.includes('reasoning_effort')),
+                    'no reasoning effort')
+            }
+        })
+    }
+})
+
+test('the summary roles carry effort only when it is set', async t => {
+    await withRepo(async ctx => {
+        const { res } = await effortSession(ctx, 'pi', 'high')
+        t.equal(res.code, 0, 'exits 0')
+        const roles = summaryFromStdout(res).roles as Record<string, object>
+        t.deepEqual(roles.reviewer,
+            { harness: 'pi', model: 'fake-reviewer', effort: 'high' },
+            'reviewer effort')
+        t.deepEqual(roles.verifier,
+            { harness: 'pi', model: 'fake-verifier', effort: 'high' },
+            'verifier effort')
+    })
+    await withRepo(async ctx => {
+        const { res } = await effortSession(ctx, 'pi')
+        t.equal(res.code, 0, 'exits 0')
+        const roles = summaryFromStdout(res).roles as Record<string, object>
+        for (const role of Object.values(roles)) {
+            t.ok(!('effort' in role), 'no effort key')
+        }
+    })
+})
+
 /** Reviewer on pi, verifier on codex, canned reports, one iteration. */
 async function piCodexSession (ctx:Ctx):Promise<RunResult> {
     ctx.repo.writeConfig(validConfig({
@@ -719,9 +903,10 @@ test('a sha is used as given, not as a merge-base', async t => {
 async function expectSetupError (
     t:Parameters<NonNullable<Parameters<typeof test>[1]>>[0],
     ctx:Ctx,
-    args:string[]
+    args:string[],
+    config:unknown = CLAUDE_CONFIG
 ):Promise<void> {
-    ctx.repo.writeConfig(CLAUDE_CONFIG)
+    ctx.repo.writeConfig(config)
     ctx.repo.write('changed.txt', 'CHANGE\n')
     ctx.fake.setScenario({ responses: cannedScenario() })
     const res = await run(ctx, args)
@@ -730,6 +915,52 @@ async function expectSetupError (
     t.ok(!ctx.repo.exists('.scratch'), 'no session directory')
     t.equal(ctx.fake.calls().length, 0, 'no harness started')
 }
+
+/** A config whose every role is on `harness` with `effort`. */
+function effortConfig (harness:string, effort?:unknown) {
+    const role = (model:string) => effort === undefined ?
+        { harness, model } :
+        { harness, model, effort }
+    return validConfig({
+        budget: 1,
+        reviewer: role('fake-reviewer'),
+        verifier: role('fake-verifier')
+    })
+}
+
+test('an effort outside the harness\'s set is a setup error', async t => {
+    // each value is valid for some other harness, or for none
+    const cases:[string, string][] = [
+        ['claude', 'ultra'],
+        ['claude', 'off'],
+        ['codex', 'minimal'],
+        ['codex', 'HIGH'],
+        ['pi', 'ultra'],
+        ['pi', '']
+    ]
+    for (const [harness, effort] of cases) {
+        await withRepo(async ctx => {
+            await expectSetupError(t, ctx, [], effortConfig(harness, effort))
+        })
+    }
+})
+
+test('a non-string effort is a setup error', async t => {
+    for (const effort of [3, true, null, ['high'], { level: 'high' }]) {
+        await withRepo(async ctx => {
+            await expectSetupError(t, ctx, [], effortConfig('claude', effort))
+        })
+    }
+})
+
+test('an invalid reporter effort is a setup error', async t => {
+    await withRepo(async ctx => {
+        await expectSetupError(t, ctx, [], {
+            ...CLAUDE_CONFIG,
+            reporter: { harness: 'pi', model: 'r', effort: 'ultra' }
+        })
+    })
+})
 
 test('a name that is both a directory and a branch exits 1', async t => {
     await withRepo(async ctx => {

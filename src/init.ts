@@ -1,8 +1,27 @@
+import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { PassThrough, Writable } from 'node:stream'
 import { confirm, input, number, select } from '@inquirer/prompts'
-import { CONFIG_FILE, DEFAULTS, HARNESSES, type Role } from './config.js'
+import {
+    CONFIG_FILE,
+    DEFAULTS,
+    HARNESSES,
+    type Harness,
+    type Role
+} from './config.js'
+import { CLAUDE_MODELS, EFFORTS } from './models.js'
+import {
+    type Choice,
+    type CodexModel,
+    codexEffortChoices,
+    codexModelChoices,
+    effortChoices,
+    lazy,
+    modelChoices,
+    parseCodexCatalog,
+    startModel
+} from './choices.js'
 import { gitRoot } from './preflight.js'
 
 /**
@@ -34,12 +53,20 @@ export async function init (opts:InitOptions):Promise<string> {
     const file = path.join(root, CONFIG_FILE)
     if (!opts.force && fs.existsSync(file)) throw exists(file)
 
-    const ask = process.stdin.isTTY ?
+    const terminal = Boolean(process.stdin.isTTY)
+    const ask = terminal ?
         terminalAsk :
         pipedAsk(await readLines(process.stdin))
 
-    const reviewer = await askRole(ask, 'reviewer')
-    const verifier = await askRole(ask, 'verifier')
+    const catalog = lazy(codexCatalog)
+    const reviewer = await askRole(ask, terminal, catalog, 'reviewer')
+    const verifier = await askRole(
+        ask,
+        terminal,
+        catalog,
+        'verifier',
+        reviewer
+    )
     if (verifier.model === reviewer.model) {
         process.stderr.write(
             'adversary: warning: reviewer and verifier both use model ' +
@@ -50,7 +77,9 @@ export async function init (opts:InitOptions):Promise<string> {
         message: 'Use a separate reporter? (otherwise the verifier reports)',
         default: false
     })
-    const reporter = separate ? await askRole(ask, 'reporter') : undefined
+    const reporter = separate ?
+        await askRole(ask, terminal, catalog, 'reporter') :
+        undefined
     const budget = await ask(number, {
         message: 'Budget (iterations)',
         default: DEFAULTS.budget,
@@ -90,19 +119,114 @@ function render (config:object):string {
         JSON.stringify(config, null, 4) + '\n'
 }
 
-async function askRole (ask:Ask, role:string):Promise<Role> {
+/**
+ * Ask one role's harness, model, and effort. On a terminal, a harness
+ * with a known model list gets a `select`; piped stdin always gets
+ * free text, one line per prompt. `other` is the role this one should
+ * differ from (the reviewer, for the verifier). `codex` gives the codex
+ * catalog, loaded on first use and shared by every role.
+ */
+async function askRole (
+    ask:Ask,
+    terminal:boolean,
+    codex:() => CodexModel[],
+    role:string,
+    other?:Role
+):Promise<Role> {
     const harness = await ask(select, {
         message: `${role} harness`,
         choices: HARNESSES.map(value => ({ value }))
     })
-    const model = await ask(input, {
+    const catalog = terminal && harness === 'codex' ? codex() : []
+    const choices = !terminal ? [] :
+        harness === 'claude' ? modelChoices(CLAUDE_MODELS) :
+        harness === 'codex' ? codexModelChoices(catalog) :
+        []
+    const picked = choices.length ?
+        await ask(select, {
+            message: `${role} model`,
+            choices,
+            default: startModel(
+                modelValues(choices),
+                other?.harness === harness ? other.model : undefined
+            )
+        }) :
+        null
+    const model = picked ?? await ask(input, {
         message: `${role} model`,
         required: true,
         validate: (value:string) => {
             return value.trim() !== '' || 'model must not be empty'
         }
     })
-    return { harness, model: model.trim() }
+    const effort = terminal ?
+        await ask(select, {
+            message: `${role} effort`,
+            choices: harness === 'codex' ?
+                codexEffortChoices(catalog, model.trim()) :
+                effortChoices(harness)
+        }) :
+        await askEffortText(ask, role, harness)
+    return {
+        harness,
+        model: model.trim(),
+        ...(effort ? { effort } : {})
+    }
+}
+
+function modelValues (choices:Choice[]):string[] {
+    return choices.flatMap(c => c.value === null ? [] : [c.value])
+}
+
+/**
+ * The installed codex's model catalog, or `[]` (with a warning on
+ * stderr) when neither `codex debug models` nor its `--bundled` form
+ * gives one. Terminal only: piped `init` never runs codex.
+ */
+function codexCatalog ():CodexModel[] {
+    const attempts = [['debug', 'models'], ['debug', 'models', '--bundled']]
+    for (const args of attempts) {
+        const catalog = runCodexCatalog(args)
+        if (catalog.length) return catalog
+    }
+    process.stderr.write('adversary: warning: could not read the codex ' +
+        'model list; type the model name\n')
+    return []
+}
+
+function runCodexCatalog (args:string[]):CodexModel[] {
+    const result = spawnSync('codex', args, {
+        encoding: 'utf8',
+        timeout: CODEX_CATALOG_TIMEOUT,
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: ['ignore', 'pipe', 'ignore']
+    })
+    if (result.error || result.status !== 0) return []
+    return parseCodexCatalog(result.stdout)
+}
+
+const CODEX_CATALOG_TIMEOUT = 10_000
+
+/**
+ * Piped effort answer: an empty line is the harness default (no
+ * `effort` key); anything else must be in the harness's fixed set.
+ */
+async function askEffortText (
+    ask:Ask,
+    role:string,
+    harness:Harness
+):Promise<string|null> {
+    const levels = EFFORTS[harness]
+    const effort = (await ask(input, {
+        message: `${role} effort (empty for the harness default: ` +
+            `${levels.join(', ')})`,
+        validate: (value:string) => {
+            const level = value.trim()
+            return level === '' || levels.includes(level) ||
+                `effort must be one of ${levels.join(', ')}`
+        }
+    })).trim()
+    return effort || null
 }
 
 /**

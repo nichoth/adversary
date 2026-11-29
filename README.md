@@ -385,9 +385,20 @@ adversary init [--force]
 
 ### `init`
 
-Create the `.adversary.jsonc` config file. It asks for the harness and
-model for each role, an optional separate reporter, and the budget. It
-warns if the reviewer and verifier use the same model.
+Create the `.adversary.jsonc` config file. It asks for the harness,
+model, and effort for each role, an optional separate reporter, and the
+budget. On a terminal, the `claude` harness offers a list of full
+Claude model IDs, and the `codex` harness offers the models the
+installed codex lists (from `codex debug models`, or the catalog
+bundled with codex if that fails). Pick "Other" to type a model name;
+if codex gives no list, `init` warns and asks for the name. The effort
+is a list whose first choice, "default", leaves the harness default
+(no `effort` key; see [Config](#config)). For a codex model from the
+list, the effort choices are that model's own levels. It warns if the
+reviewer and verifier use the same model.
+
+With piped stdin, give one answer per line: for each role, the harness
+number, the model, and the effort (empty for default).
 
 ```sh
 npx adversary init
@@ -449,12 +460,31 @@ repository. It is created when you run `npx adversary init`.
 | `timeout` | `600` | seconds each agent process may run |
 | `maxChars` | `250000` | above this input size, agents get a file list instead |
 | `maxFindings` | `10` | new findings per persona per iteration |
-| `reviewer` | required | `{ harness, model }` for the three personas |
-| `verifier` | required | `{ harness, model }` for the verifier |
-| `reporter` | `verifier` | `{ harness, model }` for the Overview |
+| `reviewer` | required | `{ harness, model, effort? }` for the three personas |
+| `verifier` | required | `{ harness, model, effort? }` for the verifier |
+| `reporter` | `verifier` | `{ harness, model, effort? }` for the Overview |
 
 `harness` is one of `claude`, `codex`, or `pi`. Each harness binary must
 be in your `PATH`.
+
+`effort` is optional: the reasoning level for that role. Without it, the
+harness uses the model's default. The accepted values depend on the
+harness:
+
+| Harness | `effort` values | Passed as |
+|---------|-----------------|-----------|
+| `claude` | `low`, `medium`, `high`, `xhigh`, `max` | `--effort <level>` |
+| `codex` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | `-c model_reasoning_effort=<level>` |
+| `pi` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max` | `--thinking <level>` |
+
+Any other value is a config error. A model may support only some of its
+harness's levels; the harness reports that when it runs. Because codex
+ignores your user config (see below), its `model_reasoning_effort` from
+`~/.codex/config.toml` does not apply; set `effort` here instead.
+
+```jsonc
+"reviewer": { "harness": "codex", "model": "gpt-6.1-sol", "effort": "high" }
+```
 
 Every agent runs with your harness's own setup kept out as far as the
 harness allows: no MCP servers, no session history, and read-only tools.

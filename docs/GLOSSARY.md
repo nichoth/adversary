@@ -34,7 +34,8 @@ up to *budget* iterations. See
 `reviewer_NN/` plus `verifier_NN.md`.
 
 **Role** -- One of the three jobs in a session: *Reviewer*, *Verifier*,
-*Reporter*. Each role has its own harness and model in config. See
+*Reporter*. Each role has its own harness, model, and optional effort
+(reasoning level) in config. See
 [ADR-001](adr/ADR-001-reviewer-verifier-indexer-roles.md).
 
 **Reviewer** -- The role that looks for defects in the scope. Runs as
@@ -165,8 +166,11 @@ Config names one per role with the key `harness`.
 
 **Agent command** -- The headless invocation of a harness that the CLI
 builds for a role, such as `claude -p` or `codex exec`. The CLI owns the
-flags (model, read-only tools); config names only the harness. Reads the prompt
-from stdin and writes the report to stdout. See
+flags (model, effort, read-only tools); config names only the harness,
+model, and effort. Effort maps to `--effort` (claude),
+`-c model_reasoning_effort=` (codex), or `--thinking` (pi), and adds no
+flag when unset. Reads the prompt from stdin and writes the report to
+stdout. See
 [ADR-003](adr/ADR-003-independent-harness-processes.md).
 
 **Lens** -- The slice of concerns a persona owns, and the reason personas

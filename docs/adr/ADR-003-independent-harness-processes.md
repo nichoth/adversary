@@ -40,9 +40,9 @@ pass, and once per session for the reporter, using `child_process.spawn`.
   [ADR-007](ADR-007-read-only-agents.md)).
 
 **Harness adapters.** There is one adapter per supported harness
-(`claude`, `codex`, `pi`). Each one turns `{ model, prompt }` into a
-spawned process and returns the agent's final message, a timeout, or a
-failure. Each adapter isolates the process from the user's own harness
+(`claude`, `codex`, `pi`). Each one turns `{ model, effort, prompt }`
+into a spawned process and returns the agent's final message, a timeout,
+or a failure. Each adapter isolates the process from the user's own harness
 setup:
 
 - `claude`: print mode, the configured model, built-in tools limited to
@@ -55,6 +55,13 @@ setup:
   from stdout.
 - `pi`: print mode, the configured model, tools limited to read, grep,
   find, and ls, no session, no MCP, no extensions, no skills.
+
+When a role sets `effort`, its adapter adds the harness's own flag:
+`--effort <level>` for claude, `-c model_reasoning_effort=<level>` for
+codex, and `--thinking <level>` for pi. Without `effort`, none is added
+and the harness uses the model's default. A codex `-c` override still
+applies with user config ignored, so it is the way to set codex's
+reasoning level.
 
 Project context files (`CLAUDE.md`, `AGENTS.md`) stay enabled in all
 harnesses.
@@ -123,3 +130,11 @@ Amended 2026-11-28:
   complete, so a script must not read it as a finished review.
 - The CLI prints the summary path on stdout whenever a session was
   created, including on exit 1, not only on exit 0 or 130.
+
+Amended by the init model picker spec (`.scratch/init-model-picker/spec.md`):
+
+- A role may set an optional `effort`. Each adapter passes it with the
+  harness's own flag (`--effort`, `-c model_reasoning_effort=`,
+  `--thinking`) and adds nothing when it is unset. Before this, codex
+  roles always ran at the model's default effort, since user config
+  (and its `model_reasoning_effort`) is ignored.

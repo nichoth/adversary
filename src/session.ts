@@ -118,9 +118,11 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
         const debugBase = path.join(debugDir, `${pad(invocations)}-${label}`)
         if (o.debug) fs.writeFileSync(debugBase + '.prompt.md', prompt)
         const started = Date.now()
-        o.log(`${label} started (${role.harness}, ${role.model})`)
+        const effort = role.effort ? `, ${role.effort}` : ''
+        o.log(`${label} started (${role.harness}, ${role.model}${effort})`)
         const result = await runHarness(role.harness, {
             model: role.model,
+            effort: role.effort,
             prompt,
         }, {
             binary: o.binaries[role.harness] ?? role.harness,

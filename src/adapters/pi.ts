@@ -2,8 +2,9 @@
  * argv for `pi` in print mode: the configured model, read-only tools,
  * no session saved, and no MCP, extensions, or skills. Project context
  * files (AGENTS.md, CLAUDE.md) stay enabled. The prompt goes over stdin.
+ * With `effort`, `--thinking <level>`.
  */
-export function piArgs (model:string):string[] {
+export function piArgs (model:string, effort?:string):string[] {
     return [
         '--print',
         '--model', model,
@@ -11,6 +12,7 @@ export function piArgs (model:string):string[] {
         '--no-session',
         '--no-mcp',
         '--no-extensions',
-        '--no-skills'
+        '--no-skills',
+        ...(effort ? ['--thinking', effort] : [])
     ]
 }
