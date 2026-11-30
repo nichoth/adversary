@@ -31,15 +31,25 @@ import {
     type PersonaResult
 } from './reviewer-index.js'
 import { renderSummary, type Outcome } from './summary.js'
-import type { Bookkeeping, PersonaName } from './types.js'
+import {
+    formatTally,
+    type ProgressEvent,
+    type RoleLabel,
+    type Tally
+} from './progress.js'
+import type {
+    Bookkeeping,
+    PersonaName,
+    VerifierRuling
+} from './types.js'
 
 export interface SessionOptions {
     root:string;
     config:Config;
     binaries:Partial<Record<Harness, string>>;
     target:Target;
-    /** Where progress lines go (stderr). */
-    log:(line:string) => void;
+    /** Receives every progress event; a display turns them into output. */
+    progress:(event:ProgressEvent) => void;
     /** Keep every prompt and raw output in the session's `debug/`. */
     debug?:boolean;
     /**
@@ -94,32 +104,47 @@ export function createSessionDir (outDir:string):string {
  */
 export async function runSession (o:SessionOptions):Promise<SessionResult> {
     const { root, config } = o
+    const note = (text:string) => o.progress({ kind: 'note', text })
     const { scope, ref, base } = o.target
     const material = collectInput(root, config.outDir, base, scope,
         config.maxChars)
     if (!material) {
-        o.log('nothing to review: the diff is empty and the scope has ' +
+        note('nothing to review: the diff is empty and the scope has ' +
             'no reviewable files')
         return { summaryPath: null, exitCode: 2 }
     }
-    if (material.mode === 'full') {
-        o.log('the diff is empty, so the whole scope is reviewed ' +
-            '(full mode)')
-    }
+    o.progress({
+        kind: 'session-start',
+        budget: config.budget,
+        files: material.files,
+        mode: material.mode,
+        input: material.input,
+    })
     const sessionDir = createSessionDir(path.resolve(root, config.outDir))
 
     const debugDir = path.join(sessionDir, 'debug')
     if (o.debug) fs.mkdirSync(debugDir)
     let invocations = 0
 
-    const run = async (label:string, role:Role, prompt:string) => {
+    const run = async (
+        label:RoleLabel,
+        retry:boolean,
+        role:Role,
+        prompt:string
+    ) => {
         // numbered at start, so concurrent processes never share a name
         invocations += 1
-        const debugBase = path.join(debugDir, `${pad(invocations)}-${label}`)
+        const name = retry ? `${label}-retry` : label
+        const debugBase = path.join(debugDir, `${pad(invocations)}-${name}`)
         if (o.debug) fs.writeFileSync(debugBase + '.prompt.md', prompt)
-        const started = Date.now()
-        const effort = role.effort ? `, ${role.effort}` : ''
-        o.log(`${label} started (${role.harness}, ${role.model}${effort})`)
+        o.progress({
+            kind: 'role-start',
+            role: label,
+            harness: role.harness,
+            model: role.model,
+            effort: role.effort,
+            retry,
+        })
         const result = await runHarness(role.harness, {
             model: role.model,
             effort: role.effort,
@@ -129,13 +154,16 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
             cwd: root,
             timeoutMs: config.timeout * 1000,
             signal: o.signal,
+            onActivity: activity => o.progress({
+                kind: 'role-activity',
+                role: label,
+                activity,
+            }),
         })
         if (o.debug) {
             fs.writeFileSync(debugBase + '.stdout.txt', result.stdout)
             fs.writeFileSync(debugBase + '.stderr.txt', result.stderr)
         }
-        const secs = ((Date.now() - started) / 1000).toFixed(1)
-        o.log(`${label} finished in ${secs}s: ${describe(result)}`)
         if (o.signal?.aborted) throw new Interrupted()
         return result
     }
@@ -143,25 +171,45 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
     /**
      * Run a process and read its output with `read`. On a timeout, a
      * non-zero exit, or output `read` rejects, run it once more with the
-     * error appended to the original prompt.
+     * error appended to the original prompt. The role finishes, with
+     * `summarize` of what was read, only once a reply is accepted.
      */
     const withRetry = async <T>(
-        label:string,
+        label:RoleLabel,
         role:Role,
         prompt:string,
-        read:(text:string, final:boolean) => T
+        read:(text:string, final:boolean) => T,
+        summarize:(value:T) => string
     ):Promise<Attempt<T>> => {
+        const started = Date.now()
         let error = ''
         for (const final of [false, true]) {
-            const result = await run(final ? `${label}-retry` : label, role,
+            const result = await run(label, final, role,
                 final ? retryPrompt(prompt, error) : prompt)
+            let value:T
             try {
-                return { ok: true, value: read(outputOf(result), final) }
+                value = read(outputOf(result), final)
             } catch (err) {
                 error = (err as Error).message
-                if (!final) o.log(`${label} rejected, retrying: ${error}`)
+                if (!final) {
+                    o.progress({ kind: 'role-retry', role: label, error })
+                }
+                continue
             }
+            o.progress({
+                kind: 'role-finish',
+                role: label,
+                elapsedMs: Date.now() - started,
+                result: summarize(value),
+            })
+            return { ok: true, value }
         }
+        o.progress({
+            kind: 'role-failure',
+            role: label,
+            elapsedMs: Date.now() - started,
+            error,
+        })
         return { ok: false, error }
     }
 
@@ -181,12 +229,18 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
     let ledger = buildLedger(events)
     let degraded = false
     let outcome:Outcome = 'aborted'
+    let abortReason = ''
     let exitCode = 0
     let iteration = 0
 
     try {
         while (iteration < config.budget) {
             iteration += 1
+            o.progress({
+                kind: 'iteration-start',
+                iteration,
+                budget: config.budget,
+            })
             const review:ReviewInput = {
                 scope,
                 mode: material.mode,
@@ -249,7 +303,10 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
                     }
                     return { parsed, front, dropped }
                 }
-                return withRetry(persona, config.reviewer, prompt, read)
+                const count = (v:ReturnType<typeof read>) => {
+                    return plural(v.front.findings.length, 'finding')
+                }
+                return withRetry(persona, config.reviewer, prompt, read, count)
                     .then(outcome => ({ persona, outcome }))
             }))
 
@@ -262,7 +319,6 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
                 if (!outcome.ok) {
                     results.push({ persona, error: outcome.error })
                     degraded = true
-                    o.log(`${persona} failed: ${outcome.error}`)
                     events.push({
                         kind: 'persona-failure',
                         persona,
@@ -273,7 +329,7 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
                 }
                 const { parsed, front, dropped } = outcome.value
                 if (dropped.length) {
-                    o.log(`${persona} dropped ${dropped.join(', ')}`)
+                    note(`${persona} dropped ${dropped.join(', ')}`)
                 }
                 const rendered = renderReport(front, parsed.body)
                 fs.writeFileSync(path.join(reviewerDir, `${persona}.md`),
@@ -309,6 +365,7 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
 
             if (reports.length === 0) {
                 outcome = 'aborted'
+                abortReason = 'every persona failed'
                 exitCode = 1
                 break
             }
@@ -323,19 +380,20 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
                     const front = verifierFrontmatter(parsed, keys(re))
                     checkVerifier(front, parsed.body, [...toRule, ...defended])
                     return { parsed, front }
-                })
+                }, v => formatTally(tally(v.front.rulings)))
             if (!verdict.ok) {
-                o.log(`verifier failed: ${verdict.error}`)
                 events.push({
                     kind: 'verifier-failure',
                     iteration,
                     error: verdict.error
                 })
                 outcome = 'aborted'
+                abortReason = 'verifier failed'
                 exitCode = 1
                 break
             }
             const { parsed, front } = verdict.value
+            o.progress({ kind: 'verifier-tally', ...tally(front.rulings) })
             const disputed = buildLedger([
                 ...events,
                 { kind: 'verifier', report: front },
@@ -359,12 +417,30 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
         }
     } catch (err) {
         if (!(err instanceof Interrupted)) throw err
-        o.log('interrupted')
+        o.progress({ kind: 'interrupt' })
         outcome = 'interrupted'
         exitCode = 130
     }
 
     ledger = writeLedger()
+    if (outcome === 'converged' || outcome === 'budget-exhausted') {
+        o.progress({
+            kind: 'loop-end',
+            outcome,
+            iteration,
+            budget: config.budget,
+            unresolved: ledger.findings
+                .filter(f => f.status === 'unresolved').length,
+        })
+    } else if (outcome === 'aborted') {
+        o.progress({
+            kind: 'loop-end',
+            outcome,
+            iteration,
+            budget: config.budget,
+            reason: abortReason,
+        })
+    }
 
     // the reporter runs once, at the end, unless the user interrupted
     let overview:string|undefined
@@ -382,15 +458,12 @@ export async function runSession (o:SessionOptions):Promise<SessionResult> {
         })
         try {
             const written = await withRetry('reporter', config.reporter,
-                prompt, text => checkOverview(text, known))
-            if (written.ok) {
-                overview = written.value
-            } else {
-                o.log(`reporter failed: ${written.error}`)
-            }
+                prompt, text => checkOverview(text, known),
+                () => 'overview written')
+            if (written.ok) overview = written.value
         } catch (err) {
             if (!(err instanceof Interrupted)) throw err
-            o.log('interrupted')
+            o.progress({ kind: 'interrupt' })
             outcome = 'interrupted'
             exitCode = 130
         }
@@ -457,8 +530,14 @@ function outputOf (result:AdapterResult):string {
     throw new Error(result.error)
 }
 
-function describe (result:AdapterResult):string {
-    if (result.kind === 'ok') return 'ok'
-    if (result.kind === 'timeout') return 'timed out'
-    return `failed (${result.error})`
+/** `1 finding`, `3 findings`. */
+function plural (n:number, noun:string):string {
+    return `${n} ${noun}${n === 1 ? '' : 's'}`
+}
+
+/** How many rulings of each kind a verifier report gives. */
+function tally (rulings:Record<string, VerifierRuling>):Tally {
+    const n = { confirmed: 0, refuted: 0, unproven: 0 }
+    for (const r of Object.values(rulings)) n[r.ruling] += 1
+    return n
 }

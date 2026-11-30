@@ -3,9 +3,10 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import type { Harness } from '../config.js'
-import { claudeArgs } from './claude.js'
-import { codexArgs } from './codex.js'
-import { piArgs } from './pi.js'
+import type { Activity } from '../progress.js'
+import { claudeArgs, claudeEvents, claudeFinalMessage } from './claude.js'
+import { codexArgs, codexEvents } from './codex.js'
+import { piArgs, piEvents, piFinalMessage } from './pi.js'
 
 export interface AdapterInput {
     model:string;
@@ -23,6 +24,8 @@ export interface RunContext {
     timeoutMs:number;
     /** Kill the child's process group when this aborts. */
     signal?:AbortSignal;
+    /** Called for each activity parsed from stdout, as it arrives. */
+    onActivity?:(activity:Activity) => void;
 }
 
 /**
@@ -45,12 +48,33 @@ interface Adapter {
         effort:string|undefined,
         lastMessageFile:string
     ):string[];
+    /**
+     * Activity in one stdout line, with paths under `cwd` made relative;
+     * adapters without one report none.
+     */
+    events?:(line:string, cwd:string) => Activity[];
+    /**
+     * The final message taken from the whole stdout, `null` when it has
+     * none. Without one (and no `lastMessageFile`), stdout is the
+     * message.
+     */
+    finalMessage?:(stdout:string) => string|null;
 }
 
 const ADAPTERS:Record<Harness, Adapter> = {
-    claude: { lastMessageFile: false, args: claudeArgs },
-    codex: { lastMessageFile: true, args: codexArgs },
-    pi: { lastMessageFile: false, args: piArgs }
+    claude: {
+        lastMessageFile: false,
+        args: claudeArgs,
+        events: claudeEvents,
+        finalMessage: claudeFinalMessage
+    },
+    codex: { lastMessageFile: true, args: codexArgs, events: codexEvents },
+    pi: {
+        lastMessageFile: false,
+        args: piArgs,
+        events: piEvents,
+        finalMessage: piFinalMessage
+    }
 }
 
 /** Process groups of every child still running. */
@@ -93,7 +117,16 @@ export function runHarness (
 
     let stdout = ''
     let stderr = ''
-    child.stdout.setEncoding('utf8').on('data', d => { stdout += d })
+    const lines = lineReader(line => {
+        if (!adapter.events || !ctx.onActivity) return
+        for (const activity of adapter.events(line, ctx.cwd)) {
+            ctx.onActivity(activity)
+        }
+    })
+    child.stdout.setEncoding('utf8').on('data', (d:string) => {
+        stdout += d
+        lines.push(d)
+    })
     child.stderr.setEncoding('utf8').on('data', d => { stderr += d })
     // a child that exits before reading stdin must not crash the CLI
     child.stdin.on('error', () => {})
@@ -126,6 +159,7 @@ export function runHarness (
             })
         })
         child.on('close', (code, signal) => {
+            lines.end()
             if (timedOut) return done({ kind: 'timeout', stdout, stderr })
             if (code !== 0) {
                 return done({
@@ -136,7 +170,18 @@ export function runHarness (
                 })
             }
             if (!tmpDir) {
-                return done({ kind: 'ok', text: stdout, stdout, stderr })
+                const text = adapter.finalMessage ?
+                    adapter.finalMessage(stdout) :
+                    stdout
+                if (text === null) {
+                    return done({
+                        kind: 'failure',
+                        error: 'no final message in the event stream',
+                        stdout,
+                        stderr
+                    })
+                }
+                return done({ kind: 'ok', text, stdout, stderr })
             }
             let text:string
             try {
@@ -152,6 +197,25 @@ export function runHarness (
             done({ kind: 'ok', text, stdout, stderr })
         })
     })
+}
+
+/**
+ * Split streamed text into lines, calling `onLine` for each complete
+ * one; `end` flushes a last line with no newline.
+ */
+function lineReader (onLine:(line:string) => void) {
+    let rest = ''
+    return {
+        push (chunk:string) {
+            const parts = (rest + chunk).split('\n')
+            rest = parts.pop() ?? ''
+            for (const line of parts) onLine(line)
+        },
+        end () {
+            if (rest) onLine(rest)
+            rest = ''
+        }
+    }
 }
 
 function killGroup (pid:number):void {

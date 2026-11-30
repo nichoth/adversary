@@ -34,6 +34,8 @@ export function collectDiff (
 export interface ReviewMaterial {
     mode:Mode;
     input:InputKind;
+    /** How many files the input covers. */
+    files:number;
     /**
      * Inline input: a unified diff, or the full text of every file.
      * Manifest input: the file list, plus a diff stat in diff mode.
@@ -57,22 +59,29 @@ export function collectInput (
 ):ReviewMaterial|null {
     const { diff } = collectDiff(root, outDir, base, scope)
     if (diff) {
+        // one `diff --git` header per file, tracked or untracked
+        const count = diff.match(/^diff --git /gm)?.length ?? 0
         if (diff.length <= maxChars) {
-            return { mode: 'diff', input: 'inline', text: diff }
+            return { mode: 'diff', input: 'inline', files: count, text: diff }
         }
         return {
             mode: 'diff',
             input: 'manifest',
+            files: count,
             text: diffManifest(root, outDir, base, scope)
         }
     }
     const files = collectFull(root, outDir, scope)
     if (!files.length) return null
     const text = files.map(renderFile).join('\n')
-    if (text.length <= maxChars) return { mode: 'full', input: 'inline', text }
+    const count = files.length
+    if (text.length <= maxChars) {
+        return { mode: 'full', input: 'inline', files: count, text }
+    }
     return {
         mode: 'full',
         input: 'manifest',
+        files: count,
         text: fileList(files.map(f => f.file))
     }
 }

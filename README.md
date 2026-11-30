@@ -46,6 +46,7 @@ Overview for the session summary.
   * [`[scope] [ref]`](#scope-ref)
   * [`--budget`](#--budget)
   * [`--debug`](#--debug)
+  * [`--quiet`](#--quiet)
 - [Config](#config)
 - [Design Docs](#design-docs)
 - [See Also](#see-also)
@@ -362,7 +363,22 @@ withdrawn: []
 
 On stdout, the CLI prints only the absolute path of the session
 `README.md`, whenever a session was created, whatever the exit code.
-Progress (one line per process start and finish) and errors go to stderr.
+Progress and errors go to stderr.
+
+On a terminal, a live status block is pinned to the bottom of the
+screen, with the progress log printed above it. The block's header
+reads `iteration N/M` (M is the budget) and has one dot per budget
+iteration. Below it is one row per role (`auditor`, `red-team`,
+`pragmatist`, `verifier`, and `reporter` once the loop ends), each
+with its dot, elapsed time, and what the agent is doing now, or its
+result once finished. A dot is empty when not started, yellow while
+running, green when complete, and red when failed. When the session
+ends, the block is left in the scrollback, followed by the outcome
+line. Set `NO_COLOR` to drop the colours; the filled and empty dot
+shapes stay.
+
+When stderr is not a terminal (a pipe, CI), the same log is printed as
+plain lines, plus a `still running` line after 30 seconds of silence.
 
 | Exit code | Meaning |
 |-----------|---------|
@@ -379,7 +395,7 @@ summary.
 ## Commands
 
 ```
-adversary [scope] [ref] [--budget N] [--debug]
+adversary [scope] [ref] [--budget N] [--debug] [--quiet]
 adversary init [--force]
 ```
 
@@ -434,6 +450,14 @@ Overrides `budget` in `.adversary.jsonc`.
 
 Also write every composed prompt and each process's raw stdout and
 stderr to `debug/` in the session directory.
+
+### `--quiet`
+
+Print terse progress on stderr, with no live status block even on a
+terminal: milestone lines (each iteration, each
+role's start and finish, the verifier's tally, the outcome), warnings,
+and errors. Activity lines and the `still running` heartbeat are
+dropped. stdout is unchanged: it carries only the summary path.
 
 ## Config
 

@@ -28,7 +28,31 @@ export interface FakeResponse {
      * never exits, so a test can tell the whole group was killed.
      */
     hang?:boolean;
+    /**
+     * What the agent does before its final message. Emitted only when
+     * the fake runs in a harness's event mode (codex `--json`, claude
+     * `stream-json`, pi `--mode json`), in that harness's format,
+     * around the final message.
+     */
+    events?:FakeEvent[];
+    /**
+     * End the event stream with no final message: no result event in
+     * claude `stream-json` mode, no final assistant message in pi
+     * `--mode json`.
+     */
+    noResult?:boolean;
 }
+
+/**
+ * One scripted agent step: a shell command it runs, a native tool call
+ * (claude and pi, e.g. `{ tool: 'Read', input: { file_path } }` or
+ * `{ tool: 'read', input: { path } }`), reasoning text, or model text.
+ */
+export type FakeEvent =
+    | { command:string }
+    | { tool:string, input?:unknown }
+    | { reasoning:string }
+    | { text:string }
 
 export interface Scenario {
     responses:FakeResponse[];
@@ -103,7 +127,7 @@ if (response && response.hang) {
     }
     setInterval(() => {}, 1 << 30)
 } else {
-    const out = (response && response.stdout) || ''
+    let out = (response && response.stdout) || ''
     const lastIdx = argv.indexOf('--output-last-message')
     if (lastIdx !== -1 && argv[lastIdx + 1]) {
         const last = response && response.lastMessage !== undefined ?
@@ -111,10 +135,172 @@ if (response && response.hang) {
             out
         fs.writeFileSync(argv[lastIdx + 1], last)
     }
+    if (harness === 'codex' && argv.includes('--json')) {
+        out = codexStream((response && response.events) || [], out)
+    }
+    if (harness === 'claude' && argv.includes('stream-json')) {
+        out = claudeStream((response && response.events) || [], out,
+            !(response && response.noResult))
+    }
+    if (harness === 'pi' && argv.includes('--mode') &&
+        argv[argv.indexOf('--mode') + 1] === 'json') {
+        out = piStream((response && response.events) || [], out,
+            !(response && response.noResult))
+    }
     if (response && response.stderr) process.stderr.write(response.stderr)
     process.stdout.write(out, () => {
         process.exit((response && response.exitCode) || 0)
     })
+}
+
+/** codex exec --json: JSONL events, the final message as the last item. */
+function codexStream (events, message) {
+    const lines = [
+        { type: 'thread.started', thread_id: 'fake-thread' },
+        { type: 'turn.started' }
+    ]
+    events.forEach((e, i) => {
+        const id = 'item_' + i
+        if (e.command !== undefined) {
+            const item = {
+                id,
+                type: 'command_execution',
+                command: e.command,
+                aggregated_output: '',
+                exit_code: null,
+                status: 'in_progress'
+            }
+            lines.push({ type: 'item.started', item })
+            lines.push({
+                type: 'item.completed',
+                item: { ...item, exit_code: 0, status: 'completed' }
+            })
+        } else if (e.reasoning !== undefined) {
+            lines.push({
+                type: 'item.completed',
+                item: { id, type: 'reasoning', text: e.reasoning }
+            })
+        } else if (e.text !== undefined) {
+            lines.push({
+                type: 'item.completed',
+                item: { id, type: 'agent_message', text: e.text }
+            })
+        }
+    })
+    lines.push({
+        type: 'item.completed',
+        item: { id: 'item_final', type: 'agent_message', text: message }
+    })
+    lines.push({ type: 'turn.completed', usage: {} })
+    return lines.map(l => JSON.stringify(l) + '\\n').join('')
+}
+
+/**
+ * claude --output-format stream-json: an init event, one assistant
+ * message per event, then (unless withResult is false) a result event
+ * carrying the final message.
+ */
+function claudeStream (events, message, withResult) {
+    const lines = [{
+        type: 'system',
+        subtype: 'init',
+        cwd: process.cwd(),
+        session_id: 'fake-session',
+        tools: ['Read', 'Grep', 'Glob']
+    }]
+    const assistant = content => ({
+        type: 'assistant',
+        message: { role: 'assistant', content: [content] },
+        session_id: 'fake-session'
+    })
+    events.forEach((e, i) => {
+        const id = 'toolu_' + i
+        if (e.tool !== undefined || e.command !== undefined) {
+            const name = e.tool !== undefined ? e.tool : 'Bash'
+            const input = e.tool !== undefined ?
+                (e.input || {}) :
+                { command: e.command }
+            lines.push(assistant({ type: 'tool_use', id, name, input }))
+            lines.push({
+                type: 'user',
+                message: {
+                    role: 'user',
+                    content: [
+                        { type: 'tool_result', tool_use_id: id, content: '' }
+                    ]
+                },
+                session_id: 'fake-session'
+            })
+        } else if (e.reasoning !== undefined) {
+            lines.push(assistant({ type: 'thinking', thinking: e.reasoning }))
+        } else if (e.text !== undefined) {
+            lines.push(assistant({ type: 'text', text: e.text }))
+        }
+    })
+    lines.push(assistant({ type: 'text', text: message }))
+    if (withResult) {
+        lines.push({
+            type: 'result',
+            subtype: 'success',
+            is_error: false,
+            result: message,
+            session_id: 'fake-session'
+        })
+    }
+    return lines.map(l => JSON.stringify(l) + '\\n').join('')
+}
+
+/**
+ * pi --mode json: session and agent events, one assistant turn per
+ * event (a tool call also gets its execution events), then (unless
+ * withFinal is false) a final assistant message with the text.
+ */
+function piStream (events, message, withFinal) {
+    const lines = [
+        { type: 'session', version: 3, id: 'fake-session',
+            cwd: process.cwd() },
+        { type: 'agent_start' },
+        { type: 'turn_start' }
+    ]
+    const assistant = (content, stopReason) => {
+        const m = { role: 'assistant', content, stopReason }
+        lines.push({ type: 'message_start', message: { ...m, content: [] } })
+        content.forEach((c, i) => {
+            const kind = c.type === 'toolCall' ? 'toolcall' : c.type
+            lines.push({ type: 'message_update',
+                assistantMessageEvent: { type: kind + '_start',
+                    contentIndex: i } })
+            lines.push({ type: 'message_update',
+                assistantMessageEvent: { type: kind + '_end',
+                    contentIndex: i } })
+        })
+        lines.push({ type: 'message_end', message: m })
+        lines.push({ type: 'turn_end', message: m })
+        lines.push({ type: 'turn_start' })
+    }
+    events.forEach((e, i) => {
+        const id = 'call_' + i
+        if (e.tool !== undefined || e.command !== undefined) {
+            const name = e.tool !== undefined ? e.tool : 'bash'
+            const args = e.tool !== undefined ?
+                (e.input || {}) :
+                { command: e.command }
+            assistant([{ type: 'toolCall', id, name, arguments: args }],
+                'toolUse')
+            lines.push({ type: 'tool_execution_start', toolCallId: id,
+                toolName: name, args })
+            lines.push({ type: 'tool_execution_end', toolCallId: id,
+                toolName: name, result: { content: [] }, isError: false })
+        } else if (e.reasoning !== undefined) {
+            assistant([{ type: 'thinking', thinking: e.reasoning }], 'stop')
+        } else if (e.text !== undefined) {
+            assistant([{ type: 'text', text: e.text }], 'stop')
+        }
+    })
+    if (withFinal) assistant([{ type: 'text', text: message }], 'stop')
+    lines.push({ type: 'agent_end', messages: [] })
+    lines.push({ type: 'agent_settled', aborted: false })
+    return lines.map(l => JSON.stringify(l) + '\\n').join('')
 }
 `
 

@@ -1,6 +1,0 @@
-npm warn deprecated gulp-header@1.8.12: Removed event-stream from gulp-header
-npm warn deprecated trim@0.0.1: Use String.prototype.trim() instead
-npm warn deprecated lodash.template@4.18.1: This package is deprecated. Use https://socket.dev/npm/package/eta instead.
-npm warn deprecated coffee-script@1.12.7: CoffeeScript on NPM has moved to "coffeescript" (no hyphen)
-
-added 273 packages in 2s

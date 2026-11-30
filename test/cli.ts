@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import yaml from 'js-yaml'
-import { test } from '@substrate-system/tapzero'
+import { test, type Test } from '@substrate-system/tapzero'
 import { makeTempRepo, validConfig, type TempRepo } from './helpers/repo.js'
 import {
     installFakeHarness,
@@ -1404,8 +1404,17 @@ test('--debug writes raw stdout and stderr per process, even on failure',
                 t.ok(fs.existsSync(out), `${base}: stdout file`)
                 t.ok(fs.existsSync(err), `${base}: stderr file`)
                 if (!fs.existsSync(out) || !fs.existsSync(err)) continue
-                t.equal(fs.readFileSync(out, 'utf8'), expected?.stdout,
-                    `${base}: raw stdout`)
+                // the raw claude stream-json, final message in its result
+                const events = fs.readFileSync(out, 'utf8')
+                    .split('\n')
+                    .filter(Boolean)
+                    .map(l => JSON.parse(l) as {
+                        type:string;
+                        result?:string;
+                    })
+                t.equal(events[0]?.type, 'system', `${base}: raw stream`)
+                t.equal(events.find(e => e.type === 'result')?.result,
+                    expected?.stdout, `${base}: raw stdout`)
                 t.equal(fs.readFileSync(err, 'utf8'), expected?.stderr,
                     `${base}: raw stderr`)
             }
@@ -2526,3 +2535,627 @@ test('the reporter Overview is in the session README.md', async t => {
         t.ok(summary.includes(CANNED_OVERVIEW), 'the Overview is copied')
     })
 })
+
+// Progress lines on stderr. Tests pipe stderr, so these are plain mode.
+
+function stderrLines (res:RunResult):string[] {
+    return res.stderr.split('\n').filter(Boolean)
+}
+
+test('a diff session prints its file count and diff mode', async t => {
+    await withRepo(async ctx => {
+        const res = await session(ctx)
+        t.equal(res.code, 0, 'exits 0')
+        // staged, unstaged, and untracked; the config is committed
+        t.equal(stderrLines(res)[0],
+            'adversary: reviewing 3 files (diff mode)',
+            'the first line is the input line')
+    })
+})
+
+test('a full-mode session prints its file count and full mode', async t => {
+    await withRepo(async ctx => {
+        ctx.repo.write('src/a.ts', 'TRACKED_A\n')
+        ctx.repo.write('src/b.ts', 'TRACKED_B\n')
+        ctx.repo.write('lib/c.md', 'TRACKED_C\n')
+        cleanTree(ctx.repo)
+        ctx.fake.setScenario({ responses: cannedScenario() })
+        const res = await run(ctx, ['src'])
+        t.equal(res.code, 0, 'exits 0')
+        t.equal(stderrLines(res)[0],
+            'adversary: reviewing 2 files (full mode)',
+            'the first line is the input line')
+    })
+})
+
+test('a manifest session prints its file count and manifest', async t => {
+    await withRepo(async ctx => {
+        ctx.repo.writeConfig({ ...ONE_ITERATION_CONFIG, maxChars: 50 })
+        makeChanges(ctx.repo)
+        ctx.fake.setScenario({ responses: cannedScenario() })
+        const res = await run(ctx)
+        t.equal(res.code, 0, 'exits 0')
+        t.equal(stderrLines(res)[0],
+            'adversary: reviewing 3 files (manifest)',
+            'the first line is the input line')
+    })
+})
+
+test('each iteration prints iteration N/M before its personas start',
+    async t => {
+        await withRepo(async ctx => {
+            // the config budget is 3; --budget makes it 2
+            const res = await loopSession(ctx, alwaysDisputed(3),
+                ['--budget', '2'])
+            t.equal(res.code, 0, 'exits 0')
+            const lines = stderrLines(res)
+            const marks = lines.filter(l => /^adversary: iteration /.test(l))
+            t.deepEqual(marks, [
+                'adversary: iteration 1/2',
+                'adversary: iteration 2/2'
+            ], 'one line per iteration, against the effective budget')
+            marks.forEach((mark, i) => {
+                const at = lines.indexOf(mark)
+                const next = i + 1 < marks.length ?
+                    lines.indexOf(marks[i + 1]) :
+                    lines.length
+                const starts = lines.slice(at, next).filter(l => {
+                    return PERSONA_NAMES.some(p => {
+                        return l.startsWith(`adversary: ${p} started`)
+                    })
+                })
+                t.equal(starts.length, 3,
+                    `iteration ${i + 1}: three persona starts follow it`)
+            })
+            const firstStart = lines.findIndex(l => / started /.test(l))
+            t.ok(lines.indexOf(marks[0]) < firstStart,
+                'iteration 1 comes before any role starts')
+        })
+    })
+
+/** The one stderr line that starts with `adversary: <prefix>`. */
+function lineFor (t:Test, lines:string[], prefix:string):string {
+    const found = lines.filter(l => l.startsWith(`adversary: ${prefix}`))
+    t.equal(found.length, 1, `one "${prefix}" line`)
+    return found[0] ?? ''
+}
+
+test('each role prints a start line and a finish line with its result',
+    async t => {
+        await withRepo(async ctx => {
+            ctx.repo.writeConfig({
+                ...ONE_ITERATION_CONFIG,
+                reviewer: {
+                    harness: 'claude',
+                    model: 'fake-reviewer',
+                    effort: 'high'
+                }
+            })
+            makeChanges(ctx.repo)
+            ctx.fake.setScenario({ responses: cannedScenario() })
+            const res = await run(ctx)
+            t.equal(res.code, 0, 'exits 0')
+            const lines = stderrLines(res)
+            for (const p of PERSONA_NAMES) {
+                t.equal(lineFor(t, lines, `${p} started`),
+                    `adversary: ${p} started (claude, fake-reviewer, high)`,
+                    `${p}: start line with harness, model, effort`)
+                t.ok(/^adversary: \S+ finished in [^:]+: 1 finding$/
+                    .test(lineFor(t, lines, `${p} finished`)),
+                    `${p}: finish line has the finding count`)
+            }
+            t.equal(lineFor(t, lines, 'verifier started'),
+                'adversary: verifier started (claude, fake-verifier)',
+                'verifier: start line without effort')
+            const verifier = lineFor(t, lines, 'verifier finished')
+            t.ok(verifier.endsWith(': 2 confirmed, 1 refuted, 0 unproven'),
+                'verifier: finish line has the ruling counts')
+            t.equal(lineFor(t, lines, 'reporter started'),
+                'adversary: reporter started (claude, fake-verifier)',
+                'reporter: start line')
+        })
+    })
+
+test('a persona with no findings finishes with 0 findings', async t => {
+    await withRepo(async ctx => {
+        const res = await loopSession(ctx, [{
+            personas: { auditor: turnReport({}) },
+            rulings: {}
+        }])
+        t.equal(res.code, 0, 'exits 0')
+        t.ok(/: 0 findings$/.test(lineFor(t, stderrLines(res),
+            'auditor finished')), 'plural for zero')
+    })
+})
+
+test('a rejected report prints a retrying line with its error', async t => {
+    await withRepo(async ctx => {
+        const res = await retrySession(ctx, [{
+            match: [PERSONA_MATCH.auditor, RETRY_MATCH],
+            stdout: turnReport({
+                findings: [{ id: 'AUD-01', severity: 'warning', title: 'b' }]
+            })
+        }, {
+            match: PERSONA_MATCH.auditor,
+            stdout: 'not a report at all'
+        }])
+        t.equal(res.code, 0, 'exits 0')
+        const retry = callsOf(ctx, 'auditor')[1]?.stdin ?? ''
+        // the error the retry prompt carries
+        const error = retry.match(/^Error: (.*)$/m)?.[1] ?? '\0'
+        const lines = stderrLines(res)
+        const rejected = lineFor(t, lines, 'auditor rejected')
+        t.equal(rejected, `adversary: auditor rejected, retrying: ${error}`,
+            'the line carries the rejection error')
+        const finished = lineFor(t, lines, 'auditor finished')
+        t.ok(/: 1 finding$/.test(finished), 'one finish line, for the retry')
+        t.ok(lines.indexOf(rejected) < lines.indexOf(finished),
+            'rejected comes before finished')
+    })
+})
+
+test('after each verifier ruling a tally line prints', async t => {
+    await withRepo(async ctx => {
+        const res = await loopSession(ctx, [
+            ...DISPUTE_AUD_01.slice(0, 1),
+            {
+                personas: {
+                    auditor: turnReport({ defended: ['AUD-01'] }),
+                    pragmatist: turnReport({
+                        findings: [
+                            { id: 'PRA-02', severity: 'info', title: 'nit' }
+                        ]
+                    })
+                },
+                rulings: {
+                    'AUD-01': { ruling: 'unproven' },
+                    'PRA-02': { ruling: 'confirmed' }
+                }
+            }
+        ], ['--budget', '2'])
+        t.equal(res.code, 0, 'exits 0')
+        const lines = stderrLines(res)
+        const tallies = lines.filter(l => l.startsWith('adversary: verifier: '))
+        t.deepEqual(tallies, [
+            'adversary: verifier: 2 confirmed, 1 refuted, 0 unproven',
+            'adversary: verifier: 1 confirmed, 0 refuted, 1 unproven'
+        ], 'one tally per iteration, from that iteration\'s rulings')
+        const marks = lines.filter(l => /^adversary: iteration /.test(l))
+        t.ok(lines.indexOf(tallies[0]) < lines.indexOf(marks[1]),
+            'the first tally comes before iteration 2 starts')
+    })
+})
+
+test('a converged session prints converged after iteration N/M',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await loopSession(ctx, DISPUTE_AUD_01)
+            t.equal(res.code, 0, 'exits 0')
+            const lines = stderrLines(res)
+            const end = lineFor(t, lines, 'converged')
+            t.equal(end, 'adversary: converged after iteration 2/3',
+                'the iteration it converged in, against the budget')
+            t.ok(lines.indexOf(end) < lines.indexOf(
+                lineFor(t, lines, 'reporter started')),
+            'the outcome comes before the reporter starts')
+        })
+    })
+
+test('a budget-exhausted session prints its unresolved count', async t => {
+    await withRepo(async ctx => {
+        const res = await loopSession(ctx, alwaysDisputed(3),
+            ['--budget', '2'])
+        t.equal(res.code, 0, 'exits 0')
+        t.equal(lineFor(t, stderrLines(res), 'budget exhausted'),
+            'adversary: budget exhausted after iteration 2/2 (2 unresolved)',
+            'the effective budget and the unresolved findings')
+        t.equal(stderrLines(res).filter(l => /converged/.test(l)).length, 0,
+            'no converged line')
+    })
+})
+
+test('a verifier abort prints why the loop stopped', async t => {
+    await withRepo(async ctx => {
+        const res = await retrySession(ctx, [], {
+            verifier: [{ match: VERIFIER_MATCH, exitCode: 1 }]
+        })
+        t.equal(res.code, 1, 'exits 1')
+        const lines = stderrLines(res)
+        const end = lineFor(t, lines, 'aborted')
+        t.equal(end,
+            'adversary: aborted after iteration 1/1: verifier failed',
+            'the iteration it aborted in and why')
+        t.ok(lines.indexOf(end) < lines.indexOf(
+            lineFor(t, lines, 'reporter started')),
+        'the outcome comes before the reporter starts')
+    })
+})
+
+test('a session where every persona fails prints why it stopped',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await retrySession(ctx, PERSONA_NAMES.map(p => ({
+                match: PERSONA_MATCH[p],
+                exitCode: 1
+            })))
+            t.equal(res.code, 1, 'exits 1')
+            t.equal(lineFor(t, stderrLines(res), 'aborted'),
+                'adversary: aborted after iteration 1/1: ' +
+                    'every persona failed',
+                'the iteration it aborted in and why')
+        })
+    })
+
+test('finish lines use the 45s / 3m 05s / 1h 02m elapsed format',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await session(ctx)
+            t.equal(res.code, 0, 'exits 0')
+            const finished = stderrLines(res)
+                .filter(l => / finished in /.test(l))
+            t.equal(finished.length, 5, 'four roles and the reporter')
+            for (const line of finished) {
+                t.ok(/ finished in (\d+s|\d+m \d\ds|\d+h \d\dm): /.test(line),
+                    `elapsed format: ${line}`)
+            }
+        })
+    })
+
+// Activity lines from harness event streams.
+
+/**
+ * A one-iteration session with every role on codex. Reports come only
+ * from the last-message file; each response's stream carries its
+ * `events` and a final message that is not a report. The auditor runs
+ * two commands, with reasoning and model text between them.
+ */
+async function codexActivitySession (
+    ctx:Ctx,
+    args:string[] = [],
+    budget = 1
+):Promise<RunResult> {
+    ctx.repo.writeConfig({ ...effortConfig('codex'), budget })
+    makeChanges(ctx.repo)
+    ctx.fake.setScenario({
+        responses: cannedScenario().map(r => ({
+            ...r,
+            lastMessage: r.stdout,
+            stdout: 'CODEX_STREAM_FINAL_TEXT',
+            events: r.match === PERSONA_MATCH.auditor ?
+                [
+                    { reasoning: 'CODEX_REASONING_TEXT' },
+                    { command: '/bin/zsh -lc \'cat src/server/upload.ts\'' },
+                    { text: 'CODEX_MODEL_TEXT' },
+                    { command: 'rg -n sessionId src/' },
+                ] :
+                []
+        }))
+    })
+    return run(ctx, args)
+}
+
+test('a codex session prints one activity line per tool call', async t => {
+    await withRepo(async ctx => {
+        const res = await codexActivitySession(ctx)
+        t.equal(res.code, 0, 'exits 0')
+        const lines = stderrLines(res)
+        const activity = lines.filter(l => /^adversary: [a-z-]+: /.test(l))
+            .filter(l => !l.startsWith('adversary: verifier: '))
+        t.deepEqual(activity, [
+            'adversary: auditor: read src/server/upload.ts',
+            'adversary: auditor: grep "sessionId" src/',
+        ], 'the auditor\'s two tool calls, labelled with its role')
+        const start = lines.indexOf(
+            'adversary: auditor started (codex, fake-reviewer)')
+        const finish = lines.findIndex(l => {
+            return l.startsWith('adversary: auditor finished')
+        })
+        const at = lines.indexOf(activity[0] ?? '')
+        t.ok(start !== -1 && start < at && at < finish,
+            'activity comes between the role\'s start and finish')
+    })
+})
+
+test('no model or reasoning text from a stream reaches stderr',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await codexActivitySession(ctx)
+            t.equal(res.code, 0, 'exits 0')
+            for (const text of [
+                'CODEX_REASONING_TEXT',
+                'CODEX_MODEL_TEXT',
+                'CODEX_STREAM_FINAL_TEXT'
+            ]) {
+                t.ok(!res.stderr.includes(text), `${text} not printed`)
+            }
+        })
+    })
+
+test('a codex report comes from the last-message file, not the stream',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await codexActivitySession(ctx)
+            t.equal(res.code, 0, 'exits 0')
+            const dir = path.join(ctx.repo.dir, '.scratch', 'review_01')
+            const a = frontmatter(path.join(dir, 'reviewer_01',
+                'auditor.md'))
+            t.equal(a.persona, 'auditor', 'persona report from the file')
+            const v = frontmatter(path.join(dir, 'verifier_01.md'))
+            t.deepEqual(Object.keys(v.rulings as object).sort(),
+                ['AUD-01', 'PRA-01', 'RED-01'],
+                'verifier report from the file')
+        })
+    })
+
+test('--debug stdout.txt holds the raw codex JSONL stream', async t => {
+    await withRepo(async ctx => {
+        const res = await codexActivitySession(ctx, ['--debug'])
+        t.equal(res.code, 0, 'exits 0')
+        const debugDir = path.join(ctx.repo.dir, '.scratch', 'review_01',
+            'debug')
+        const name = fs.readdirSync(debugDir)
+            .find(n => /^\d+-auditor\.stdout\.txt$/.test(n))
+        t.ok(name, 'an auditor stdout file')
+        const raw = fs.readFileSync(path.join(debugDir, name ?? ''), 'utf8')
+        const lines = raw.split('\n').filter(Boolean)
+        const events = lines.map(l => JSON.parse(l) as { type:string })
+        t.equal(events[0]?.type, 'thread.started', 'starts the stream')
+        t.equal(events[events.length - 1]?.type, 'turn.completed',
+            'ends the stream')
+        t.ok(raw.includes('CODEX_REASONING_TEXT'),
+            'reasoning kept in the raw stream')
+        t.ok(raw.includes('rg -n sessionId src/'), 'commands kept')
+    })
+})
+
+// --quiet: milestones only.
+
+test('--quiet prints no activity lines', async t => {
+    await withRepo(async ctx => {
+        const res = await codexActivitySession(ctx, ['--quiet'])
+        t.equal(res.code, 0, 'exits 0')
+        const activity = stderrLines(res)
+            .filter(l => /^adversary: [a-z-]+: /.test(l))
+            .filter(l => !l.startsWith('adversary: verifier: '))
+        t.deepEqual(activity, [], 'no activity lines')
+    })
+})
+
+test('--quiet still prints every milestone line', async t => {
+    await withRepo(async ctx => {
+        const res = await codexActivitySession(ctx, ['--quiet'])
+        t.equal(res.code, 0, 'exits 0')
+        const lines = stderrLines(res)
+        t.equal(lineFor(t, lines, 'iteration'),
+            'adversary: iteration 1/1', 'the iteration line')
+        for (const role of [...PERSONA_NAMES, 'verifier', 'reporter']) {
+            t.equal(lineFor(t, lines, `${role} started`),
+                `adversary: ${role} started (codex, ` +
+                    (role === 'verifier' || role === 'reporter' ?
+                        'fake-verifier' :
+                        'fake-reviewer') + ')',
+                `${role}: start line`)
+            t.ok(lineFor(t, lines, `${role} finished`)
+                .startsWith(`adversary: ${role} finished in `),
+            `${role}: finish line`)
+        }
+        t.equal(lineFor(t, lines, 'verifier: '),
+            'adversary: verifier: 2 confirmed, 1 refuted, 0 unproven',
+            'the verifier tally')
+        t.equal(lineFor(t, lines, 'budget exhausted'),
+            'adversary: budget exhausted after iteration 1/1 (1 unresolved)',
+            'the outcome line')
+    })
+})
+
+test('--quiet leaves stdout carrying only the summary path',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await codexActivitySession(ctx, ['--quiet'])
+            t.equal(res.code, 0, 'exits 0')
+            t.equal(res.stdout, path.join(ctx.repo.dir, '.scratch',
+                'review_01', 'README.md') + '\n', 'one line: the summary path')
+        })
+    })
+
+for (const args of [
+    ['--quiet', '--budget', '1', '--debug'],
+    ['--debug', '--quiet', '--budget=1'],
+    ['--budget', '1', '--debug', '--quiet'],
+]) {
+    test(`${args.join(' ')} is quiet, budgeted, and debugged`,
+        async t => {
+            await withRepo(async ctx => {
+                // the config budget is 3; --budget makes it 1
+                const res = await codexActivitySession(ctx, args, 3)
+                t.equal(res.code, 0, 'exits 0')
+                const lines = stderrLines(res)
+                t.equal(lines.filter(l => {
+                    return l.startsWith('adversary: auditor: ')
+                }).length, 0, 'no activity lines')
+                t.equal(lineFor(t, lines, 'iteration 1/'),
+                    'adversary: iteration 1/1',
+                    'milestones print, against the effective budget')
+                const dir = path.join(ctx.repo.dir, '.scratch', 'review_01')
+                t.ok(fs.existsSync(path.join(dir, 'debug')),
+                    'debug directory written')
+            })
+        })
+}
+
+/**
+ * A one-iteration claude session where the auditor's stream carries
+ * native tool calls, thinking, and model text before its result event.
+ */
+async function claudeActivitySession (ctx:Ctx):Promise<RunResult> {
+    ctx.repo.writeConfig(ONE_ITERATION_CONFIG)
+    makeChanges(ctx.repo)
+    // the harness runs in the git root, which git reports resolved
+    const root = fs.realpathSync(ctx.repo.dir)
+    ctx.fake.setScenario({
+        responses: cannedScenario().map(r => ({
+            ...r,
+            events: r.match === PERSONA_MATCH.auditor ?
+                [
+                    { reasoning: 'CLAUDE_THINKING_TEXT' },
+                    {
+                        tool: 'Read',
+                        input: {
+                            file_path: path.join(root, 'src/server/upload.ts')
+                        }
+                    },
+                    { text: 'CLAUDE_MODEL_TEXT' },
+                    {
+                        tool: 'Grep',
+                        input: {
+                            pattern: 'sessionId',
+                            path: path.join(root, 'src')
+                        }
+                    },
+                ] :
+                []
+        }))
+    })
+    return run(ctx)
+}
+
+test('a claude session prints one activity line per tool call',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await claudeActivitySession(ctx)
+            t.equal(res.code, 0, 'exits 0')
+            const lines = stderrLines(res)
+            const activity = lines
+                .filter(l => /^adversary: [a-z-]+: /.test(l))
+                .filter(l => !l.startsWith('adversary: verifier: '))
+            t.deepEqual(activity, [
+                'adversary: auditor: read src/server/upload.ts',
+                'adversary: auditor: grep "sessionId" src',
+            ], 'the auditor\'s two tool calls, labelled with its role')
+            for (const text of ['CLAUDE_THINKING_TEXT', 'CLAUDE_MODEL_TEXT']) {
+                t.ok(!res.stderr.includes(text), `${text} not printed`)
+            }
+            const dir = path.join(ctx.repo.dir, '.scratch', 'review_01')
+            const a = frontmatter(path.join(dir, 'reviewer_01',
+                'auditor.md'))
+            t.equal(a.persona, 'auditor',
+                'persona report from the result event')
+        })
+    })
+
+test('a claude stream with no result event is retried, then fails',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await retrySession(ctx, [{
+                match: PERSONA_MATCH.pragmatist,
+                // a valid report, but only as assistant text
+                stdout: turnReport({
+                    findings: [
+                        { id: 'PRA-01', severity: 'warning', title: 'bug' }
+                    ]
+                }),
+                noResult: true
+            }], { rulings: { 'AUD-01': CONFIRMED, 'RED-01': CONFIRMED } })
+            t.equal(res.code, 0, 'exits 0')
+            t.equal(callsOf(ctx, 'pragmatist').length, 2,
+                'the pragmatist is invoked twice')
+            const reviewerDir = path.join(sessionDir(ctx), 'reviewer_01')
+            t.ok(!fs.existsSync(path.join(reviewerDir, 'pragmatist.md')),
+                'no pragmatist report')
+            const lines = stderrLines(res)
+            t.ok(lines.some(l => l.startsWith(
+                'adversary: pragmatist-retry started (claude, ')),
+            'a retry starts')
+            t.ok(lines.some(l => l.startsWith('adversary: pragmatist failed')),
+                'the pragmatist row fails')
+            t.ok(!lines.some(l => l.startsWith(
+                'adversary: pragmatist finished')), 'and never finishes')
+            t.equal(summaryOf(ctx).degraded, true, 'degraded: true')
+        })
+    })
+
+/**
+ * A one-iteration pi session where the auditor's stream carries tool
+ * executions, thinking, and model text before its final assistant
+ * message.
+ */
+async function piActivitySession (ctx:Ctx):Promise<RunResult> {
+    ctx.repo.writeConfig(effortConfig('pi'))
+    makeChanges(ctx.repo)
+    const root = fs.realpathSync(ctx.repo.dir)
+    ctx.fake.setScenario({
+        responses: cannedScenario().map(r => ({
+            ...r,
+            events: r.match === PERSONA_MATCH.auditor ?
+                [
+                    { reasoning: 'PI_THINKING_TEXT' },
+                    { tool: 'read', input: { path: 'src/server/upload.ts' } },
+                    { text: 'PI_MODEL_TEXT' },
+                    {
+                        tool: 'grep',
+                        input: {
+                            pattern: 'sessionId',
+                            path: path.join(root, 'src')
+                        }
+                    },
+                ] :
+                []
+        }))
+    })
+    return run(ctx)
+}
+
+test('a pi session prints one activity line per tool call', async t => {
+    await withRepo(async ctx => {
+        const res = await piActivitySession(ctx)
+        t.equal(res.code, 0, 'exits 0')
+        const lines = stderrLines(res)
+        const activity = lines
+            .filter(l => /^adversary: [a-z-]+: /.test(l))
+            .filter(l => !l.startsWith('adversary: verifier: '))
+        t.deepEqual(activity, [
+            'adversary: auditor: read src/server/upload.ts',
+            'adversary: auditor: grep "sessionId" src',
+        ], 'the auditor\'s two tool calls, labelled with its role')
+        for (const text of ['PI_THINKING_TEXT', 'PI_MODEL_TEXT']) {
+            t.ok(!res.stderr.includes(text), `${text} not printed`)
+        }
+        const dir = path.join(ctx.repo.dir, '.scratch', 'review_01')
+        const a = frontmatter(path.join(dir, 'reviewer_01', 'auditor.md'))
+        t.equal(a.persona, 'auditor',
+            'persona report from the last assistant message')
+    })
+})
+
+test('a pi stream with no assistant message is retried, then fails',
+    async t => {
+        await withRepo(async ctx => {
+            const res = await retrySession(ctx, [{
+                match: PERSONA_MATCH.pragmatist,
+                stdout: turnReport({
+                    findings: [
+                        { id: 'PRA-01', severity: 'warning', title: 'bug' }
+                    ]
+                }),
+                noResult: true
+            }], {
+                config: effortConfig('pi'),
+                rulings: { 'AUD-01': CONFIRMED, 'RED-01': CONFIRMED }
+            })
+            t.equal(res.code, 0, 'exits 0')
+            t.equal(callsOf(ctx, 'pragmatist').length, 2,
+                'the pragmatist is invoked twice')
+            const reviewerDir = path.join(sessionDir(ctx), 'reviewer_01')
+            t.ok(!fs.existsSync(path.join(reviewerDir, 'pragmatist.md')),
+                'no pragmatist report')
+            const lines = stderrLines(res)
+            t.ok(lines.some(l => l.startsWith(
+                'adversary: pragmatist-retry started (pi, ')),
+            'a retry starts')
+            t.ok(lines.some(l => l.startsWith('adversary: pragmatist failed')),
+                'the pragmatist row fails')
+            t.ok(!lines.some(l => l.startsWith(
+                'adversary: pragmatist finished')), 'and never finishes')
+            t.equal(summaryOf(ctx).degraded, true, 'degraded: true')
+        })
+    })

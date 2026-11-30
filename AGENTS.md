@@ -70,8 +70,12 @@ Single-context layout. See `docs/agents/domain.md`.
   repository.
 - No `eslint.config.*` exists, so `npm run lint` fails before linting
   anything. Use `npx tsc --noEmit -p tsconfig.json` as the static check.
-- Do not test for message text on stderr; assert exit code, empty stdout,
-  and which files exist.
+- Do not test for setup or error message text on stderr; assert exit
+  code, empty stdout, and which files exist. Carve-out: progress output
+  (renderer lines and plain-mode progress lines) is a deliberate,
+  user-facing format and may be asserted on exactly. Tests pipe stderr,
+  so CLI tests see plain mode (`stderrLines` and `lineFor` in
+  `test/cli.ts`).
 
 ## Interactive prompts (`src/init.ts`)
 
@@ -126,10 +130,57 @@ Single-context layout. See `docs/agents/domain.md`.
 - The fake harness runs concurrently (three personas at once). Its
   `times` state file is written atomically; keep it that way.
 - Spawn every harness process through the `run` helper in
-  `runSession`: it logs the start and finish lines and, with `--debug`,
+  `runSession`: it emits the `role-start` event and, with `--debug`,
   writes `debug/NN-<label>.{prompt.md,stdout.txt,stderr.txt}`. `NN` is
   taken when the call starts, so parallel calls and retries never share
   a name. `AdapterResult` carries raw `stdout` on every kind for this.
+
+## Progress output (`src/progress.ts`, `src/plain-display.ts`)
+
+- `runSession` never writes text. It calls `o.progress(event)` with a
+  `ProgressEvent`; the CLI picks the display. `plainLine` maps one event
+  to one line (no `adversary: ` prefix) or `null`. One-off warnings use
+  the `note` event.
+- `withRetry` emits `role-finish` only after `read` accepts a reply,
+  with its `summarize(value)` as the result, and `role-failure` after
+  the retry fails; a rejected first attempt emits `role-retry`. A new
+  stage passes its own `summarize`. Elapsed covers both attempts.
+- Every elapsed value goes through `formatElapsed` (`45s`, `3m 05s`,
+  `1h 02m`).
+- `ReviewMaterial.files` is the file count for the input line (diff
+  mode counts `diff --git` headers).
+- `src/display-state.ts` holds the display state: a pure
+  `reduce(state, event, now)` (events carry no timestamps, so the
+  caller passes `now`) and `heartbeatLine(state, now, lastLineAt)`.
+  Displays fold every event through `reduce`; test dot and row rules
+  there (`test/display-state.ts`), never through a display's timer.
+- Dot statuses are `empty`/`running`/`done`/`failed`. An iteration's
+  dot turns `done` on `verifier-tally`, `failed` on a verifier
+  `role-failure`, and a still-running dot turns `failed` when the
+  reporter row is added (every persona failed, so the loop aborted).
+- `plainDisplay` arms an unref'd heartbeat timer only while a row is
+  running, so it never keeps the process alive.
+- The terminal view (`src/terminal-display.ts`) is chosen in `cli.ts`
+  only when stderr is a TTY and `--quiet` is off. `renderBlock(state,
+  now, { columns, rows, color })` is pure and returns the block's
+  lines; `terminalDisplay` is the untested shell (erase, log line,
+  redraw; 1s repaint; resize; cursor; `stop()` for the final draw and
+  outcome line). Test the block in `test/render.ts` with exact lines
+  (`color: false`); a row's frozen elapsed comes from `Row.endedAt`.
+  ANSI and dot helpers live in `src/terminal.ts`. Lines are clipped on
+  their plain text, then dots are coloured, so escapes never count
+  toward the width.
+- `loop-end` is emitted for every loop exit except an interrupt
+  (`converged`, `budget-exhausted`, or `aborted` with a `reason`); the
+  terminal view's final outcome line comes from it or `interrupt`, so a
+  new way to stop the loop must emit one of them.
+- Row text in the live block (activity, result, failure reason) is
+  flattened to one line before fitting; a row must never span two
+  terminal lines or the erase count goes wrong.
+- `--quiet` reaches `plainDisplay(write, { quiet })`, which drops
+  `role-activity` lines and never arms the heartbeat. A new display
+  (e.g. the terminal view) must honour the same switch. CLI tests for
+  it reuse `codexActivitySession(ctx, args, budget)`.
 
 ## Harness adapters (`src/adapters/`)
 
@@ -153,8 +204,52 @@ Single-context layout. See `docs/agents/domain.md`.
 - The fake harness writes `lastMessage` (or `stdout` when unset) to the
   `--output-last-message` file. Give codex different `stdout` and
   `lastMessage` to prove the report came from the file.
+- Adapters stream: an `Adapter` may have `events(line, cwd)`, a pure
+  parser from one stdout line to `Activity[]` (`codexEvents`,
+  `claudeEvents`); `cwd` is the harness cwd, for making paths relative.
+  `runHarness` feeds it complete lines as they arrive and calls
+  `RunContext.onActivity`; `runSession`'s `run` turns each into a
+  `role-activity` event. Parsers must never throw: non-JSON and unknown
+  events give `[]`. Only tool calls print (`<role>: <tool> <arg>`); a
+  `thinking` marker never does.
+- codex runs `exec --json`; its tool calls are `command_execution`
+  items whose `command` is a `/bin/zsh -lc '...'` wrapper, so
+  `codexEvents` unwraps the shell and maps the first command to `read`,
+  `grep`, `list`, or `run`. Parser tests use recorded JSONL fixtures in
+  `test/fixtures/` (read via `process.cwd()`, since tests are bundled
+  in memory), with home paths and command output scrubbed.
+- An `Adapter` with `finalMessage(stdout)` (claude:
+  `claudeFinalMessage`, the last `result` event's text) takes its report
+  from the whole stream; `null` is an adapter failure, so it is retried.
+  claude runs `--output-format stream-json --verbose`, so every claude
+  `stdout.txt` under `--debug` is JSONL, not the report.
+- pi runs `--print --mode json` (`piEvents`, `piFinalMessage`). Tool
+  calls are `tool_execution_start` events (`toolName`, `args`); the
+  thinking marker comes from `message_update` `thinking_start` /
+  `text_start`. pi exits 0 after a model error (the last assistant
+  `message_end` has `stopReason: "error"`, after internal auto
+  retries), so the extractor returns `null` for it. Shared JSON
+  helpers for parsers live in `src/adapters/json.ts`.
+- To record a pi fixture with no provider logged in, point
+  `PI_CODING_AGENT_DIR` at a dir with a `models.json` custom provider
+  (`api: "openai-completions"`, `baseUrl` on 127.0.0.1) and serve
+  scripted SSE chat-completion chunks (tool_calls, then text) from a
+  small local server. pi runs the tools for real.
+- A scenario response's `events` (`{ command }`, `{ tool, input }`
+  (claude and pi native tools), `{ reasoning }`, `{ text }`) is emitted
+  only in a harness's event mode (codex `--json`, claude `stream-json`,
+  pi `--mode json`), wrapped around `stdout` as the stream's final
+  message. `noResult: true` drops claude's result event and pi's final
+  assistant message. Native claude tool paths are absolute; the CLI runs
+  harnesses in the git root, so build them from
+  `fs.realpathSync(repo.dir)` (macOS temp dirs are symlinked).
+  `FAKE_SOURCE` is a template literal: write `'\\n'` for a newline in
+  its code.
 - Other worktrees often run their suites at the same time; CLI tests
   near their timeout can fail under that load. Re-run before debugging.
+  Check `uptime` first. The hang test (`a persona that hangs past
+  timeout`, `timeout: 5`) fails as "invoked once, 0 hung pids" when
+  the fake is killed before it starts; that is load, not a bug.
 - `preflight` resolves `[scope] [ref]` into a `Target` (`scope` relative
   to the repo root, `/`-separated, `.` for all; `ref` as typed; `base`
   sha). A named ref (non-empty `rev-parse --symbolic-full-name`) uses

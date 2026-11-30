@@ -47,14 +47,19 @@ setup:
 
 - `claude`: print mode, the configured model, built-in tools limited to
   read, grep, and glob, MCP limited to an empty set, settings sources
-  limited to project, no session persistence.
+  limited to project, no session persistence. Output is a
+  `stream-json` event stream; the final message is the text of its last
+  result event, and a stream without a usable one is a failure.
 - `codex`: `exec` with the configured model, read-only sandbox,
   ephemeral, and user config ignored. Ignoring user config is the only
   reliable way to keep user MCP servers out. The final message is
   captured from a file with the output-last-message option, not scraped
   from stdout.
 - `pi`: print mode, the configured model, tools limited to read, grep,
-  find, and ls, no session, no MCP, no extensions, no skills.
+  find, and ls, no session, no MCP, no extensions, no skills. Output is
+  a `--mode json` event stream; the final message is the text of its
+  last assistant message, and a stream without one, or one that ended
+  in an error or abort, is a failure (pi exits 0 after a model error).
 
 When a role sets `effort`, its adapter adds the harness's own flag:
 `--effort <level>` for claude, `-c model_reasoning_effort=<level>` for
@@ -138,3 +143,16 @@ Amended by the init model picker spec (`.scratch/init-model-picker/spec.md`):
   `--thinking`) and adds nothing when it is unset. Before this, codex
   roles always ran at the model's default effort, since user config
   (and its `model_reasoning_effort`) is ignored.
+
+Amended by the live progress spec (`.scratch/live-progress/spec.md`):
+
+- All three adapters run their harness in streaming event mode, so the
+  CLI can report what each agent is doing while it runs: codex
+  `exec --json`, claude `--output-format stream-json --verbose`, pi
+  `--mode json`. Each adapter parses stdout line by line into activity
+  (tool calls and a thinking marker); a line it cannot parse is skipped.
+  Model text and reasoning text are never printed.
+- The codex final message is still read from the output-last-message
+  file. The claude and pi final messages are extracted from their event
+  streams (the final result event, and the last assistant message).
+- Raw stdout, now the event stream, is still kept for `--debug`.
