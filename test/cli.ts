@@ -537,7 +537,7 @@ test('stderr has a start and a finish line for each process', async t => {
         t.equal(res.code, 0, 'exits 0')
         const lines = res.stderr.split('\n')
         for (const name of ['auditor', 'red-team', 'pragmatist', 'verifier']) {
-            const own = lines.filter(l => l.startsWith(`adversary: ${name} `))
+            const own = lines.filter(l => l.startsWith(`[adversary] ${name} `))
             t.equal(own.length, 2, `${name}: two lines`)
             t.ok(/\d+(\.\d+)?s\b/.test(own[1] ?? ''),
                 `${name}: finish line has a duration`)
@@ -2548,7 +2548,7 @@ test('a diff session prints its file count and diff mode', async t => {
         t.equal(res.code, 0, 'exits 0')
         // staged, unstaged, and untracked; the config is committed
         t.equal(stderrLines(res)[0],
-            'adversary: reviewing 3 files (diff mode)',
+            '[adversary] reviewing 3 files (diff mode)',
             'the first line is the input line')
     })
 })
@@ -2563,7 +2563,7 @@ test('a full-mode session prints its file count and full mode', async t => {
         const res = await run(ctx, ['src'])
         t.equal(res.code, 0, 'exits 0')
         t.equal(stderrLines(res)[0],
-            'adversary: reviewing 2 files (full mode)',
+            '[adversary] reviewing 2 files (full mode)',
             'the first line is the input line')
     })
 })
@@ -2576,7 +2576,7 @@ test('a manifest session prints its file count and manifest', async t => {
         const res = await run(ctx)
         t.equal(res.code, 0, 'exits 0')
         t.equal(stderrLines(res)[0],
-            'adversary: reviewing 3 files (manifest)',
+            '[adversary] reviewing 3 files (manifest)',
             'the first line is the input line')
     })
 })
@@ -2589,10 +2589,10 @@ test('each iteration prints iteration N/M before its personas start',
                 ['--budget', '2'])
             t.equal(res.code, 0, 'exits 0')
             const lines = stderrLines(res)
-            const marks = lines.filter(l => /^adversary: iteration /.test(l))
+            const marks = lines.filter(l => /^\[adversary\] iteration /.test(l))
             t.deepEqual(marks, [
-                'adversary: iteration 1/2',
-                'adversary: iteration 2/2'
+                '[adversary] iteration 1/2',
+                '[adversary] iteration 2/2'
             ], 'one line per iteration, against the effective budget')
             marks.forEach((mark, i) => {
                 const at = lines.indexOf(mark)
@@ -2601,7 +2601,7 @@ test('each iteration prints iteration N/M before its personas start',
                     lines.length
                 const starts = lines.slice(at, next).filter(l => {
                     return PERSONA_NAMES.some(p => {
-                        return l.startsWith(`adversary: ${p} started`)
+                        return l.startsWith(`[adversary] ${p} started`)
                     })
                 })
                 t.equal(starts.length, 3,
@@ -2613,9 +2613,9 @@ test('each iteration prints iteration N/M before its personas start',
         })
     })
 
-/** The one stderr line that starts with `adversary: <prefix>`. */
+/** The one stderr line that starts with `[adversary] <prefix>`. */
 function lineFor (t:Test, lines:string[], prefix:string):string {
-    const found = lines.filter(l => l.startsWith(`adversary: ${prefix}`))
+    const found = lines.filter(l => l.startsWith(`[adversary] ${prefix}`))
     t.equal(found.length, 1, `one "${prefix}" line`)
     return found[0] ?? ''
 }
@@ -2638,20 +2638,20 @@ test('each role prints a start line and a finish line with its result',
             const lines = stderrLines(res)
             for (const p of PERSONA_NAMES) {
                 t.equal(lineFor(t, lines, `${p} started`),
-                    `adversary: ${p} started (claude, fake-reviewer, high)`,
+                    `[adversary] ${p} started (claude, fake-reviewer, high)`,
                     `${p}: start line with harness, model, effort`)
-                t.ok(/^adversary: \S+ finished in [^:]+: 1 finding$/
+                t.ok(/^\[adversary\] \S+ finished in [^:]+: 1 finding$/
                     .test(lineFor(t, lines, `${p} finished`)),
                     `${p}: finish line has the finding count`)
             }
             t.equal(lineFor(t, lines, 'verifier started'),
-                'adversary: verifier started (claude, fake-verifier)',
+                '[adversary] verifier started (claude, fake-verifier)',
                 'verifier: start line without effort')
             const verifier = lineFor(t, lines, 'verifier finished')
             t.ok(verifier.endsWith(': 2 confirmed, 1 refuted, 0 unproven'),
                 'verifier: finish line has the ruling counts')
             t.equal(lineFor(t, lines, 'reporter started'),
-                'adversary: reporter started (claude, fake-verifier)',
+                '[adversary] reporter started (claude, fake-verifier)',
                 'reporter: start line')
         })
     })
@@ -2685,7 +2685,7 @@ test('a rejected report prints a retrying line with its error', async t => {
         const error = retry.match(/^Error: (.*)$/m)?.[1] ?? '\0'
         const lines = stderrLines(res)
         const rejected = lineFor(t, lines, 'auditor rejected')
-        t.equal(rejected, `adversary: auditor rejected, retrying: ${error}`,
+        t.equal(rejected, `[adversary] auditor rejected, retrying: ${error}`,
             'the line carries the rejection error')
         const finished = lineFor(t, lines, 'auditor finished')
         t.ok(/: 1 finding$/.test(finished), 'one finish line, for the retry')
@@ -2715,12 +2715,13 @@ test('after each verifier ruling a tally line prints', async t => {
         ], ['--budget', '2'])
         t.equal(res.code, 0, 'exits 0')
         const lines = stderrLines(res)
-        const tallies = lines.filter(l => l.startsWith('adversary: verifier: '))
+        const tallies = lines
+            .filter(l => l.startsWith('[adversary] verifier: '))
         t.deepEqual(tallies, [
-            'adversary: verifier: 2 confirmed, 1 refuted, 0 unproven',
-            'adversary: verifier: 1 confirmed, 0 refuted, 1 unproven'
+            '[adversary] verifier: 2 confirmed, 1 refuted, 0 unproven',
+            '[adversary] verifier: 1 confirmed, 0 refuted, 1 unproven'
         ], 'one tally per iteration, from that iteration\'s rulings')
-        const marks = lines.filter(l => /^adversary: iteration /.test(l))
+        const marks = lines.filter(l => /^\[adversary\] iteration /.test(l))
         t.ok(lines.indexOf(tallies[0]) < lines.indexOf(marks[1]),
             'the first tally comes before iteration 2 starts')
     })
@@ -2733,7 +2734,7 @@ test('a converged session prints converged after iteration N/M',
             t.equal(res.code, 0, 'exits 0')
             const lines = stderrLines(res)
             const end = lineFor(t, lines, 'converged')
-            t.equal(end, 'adversary: converged after iteration 2/3',
+            t.equal(end, '[adversary] converged after iteration 2/3',
                 'the iteration it converged in, against the budget')
             t.ok(lines.indexOf(end) < lines.indexOf(
                 lineFor(t, lines, 'reporter started')),
@@ -2747,7 +2748,7 @@ test('a budget-exhausted session prints its unresolved count', async t => {
             ['--budget', '2'])
         t.equal(res.code, 0, 'exits 0')
         t.equal(lineFor(t, stderrLines(res), 'budget exhausted'),
-            'adversary: budget exhausted after iteration 2/2 (2 unresolved)',
+            '[adversary] budget exhausted after iteration 2/2 (2 unresolved)',
             'the effective budget and the unresolved findings')
         t.equal(stderrLines(res).filter(l => /converged/.test(l)).length, 0,
             'no converged line')
@@ -2763,7 +2764,7 @@ test('a verifier abort prints why the loop stopped', async t => {
         const lines = stderrLines(res)
         const end = lineFor(t, lines, 'aborted')
         t.equal(end,
-            'adversary: aborted after iteration 1/1: verifier failed',
+            '[adversary] aborted after iteration 1/1: verifier failed',
             'the iteration it aborted in and why')
         t.ok(lines.indexOf(end) < lines.indexOf(
             lineFor(t, lines, 'reporter started')),
@@ -2780,7 +2781,7 @@ test('a session where every persona fails prints why it stopped',
             })))
             t.equal(res.code, 1, 'exits 1')
             t.equal(lineFor(t, stderrLines(res), 'aborted'),
-                'adversary: aborted after iteration 1/1: ' +
+                '[adversary] aborted after iteration 1/1: ' +
                     'every persona failed',
                 'the iteration it aborted in and why')
         })
@@ -2839,16 +2840,16 @@ test('a codex session prints one activity line per tool call', async t => {
         const res = await codexActivitySession(ctx)
         t.equal(res.code, 0, 'exits 0')
         const lines = stderrLines(res)
-        const activity = lines.filter(l => /^adversary: [a-z-]+: /.test(l))
-            .filter(l => !l.startsWith('adversary: verifier: '))
+        const activity = lines.filter(l => /^\[adversary\] [a-z-]+: /.test(l))
+            .filter(l => !l.startsWith('[adversary] verifier: '))
         t.deepEqual(activity, [
-            'adversary: auditor: read src/server/upload.ts',
-            'adversary: auditor: grep "sessionId" src/',
+            '[adversary] auditor: read src/server/upload.ts',
+            '[adversary] auditor: grep "sessionId" src/',
         ], 'the auditor\'s two tool calls, labelled with its role')
         const start = lines.indexOf(
-            'adversary: auditor started (codex, fake-reviewer)')
+            '[adversary] auditor started (codex, fake-reviewer)')
         const finish = lines.findIndex(l => {
-            return l.startsWith('adversary: auditor finished')
+            return l.startsWith('[adversary] auditor finished')
         })
         const at = lines.indexOf(activity[0] ?? '')
         t.ok(start !== -1 && start < at && at < finish,
@@ -2915,8 +2916,8 @@ test('--quiet prints no activity lines', async t => {
         const res = await codexActivitySession(ctx, ['--quiet'])
         t.equal(res.code, 0, 'exits 0')
         const activity = stderrLines(res)
-            .filter(l => /^adversary: [a-z-]+: /.test(l))
-            .filter(l => !l.startsWith('adversary: verifier: '))
+            .filter(l => /^\[adversary\] [a-z-]+: /.test(l))
+            .filter(l => !l.startsWith('[adversary] verifier: '))
         t.deepEqual(activity, [], 'no activity lines')
     })
 })
@@ -2927,23 +2928,23 @@ test('--quiet still prints every milestone line', async t => {
         t.equal(res.code, 0, 'exits 0')
         const lines = stderrLines(res)
         t.equal(lineFor(t, lines, 'iteration'),
-            'adversary: iteration 1/1', 'the iteration line')
+            '[adversary] iteration 1/1', 'the iteration line')
         for (const role of [...PERSONA_NAMES, 'verifier', 'reporter']) {
             t.equal(lineFor(t, lines, `${role} started`),
-                `adversary: ${role} started (codex, ` +
+                `[adversary] ${role} started (codex, ` +
                     (role === 'verifier' || role === 'reporter' ?
                         'fake-verifier' :
                         'fake-reviewer') + ')',
                 `${role}: start line`)
             t.ok(lineFor(t, lines, `${role} finished`)
-                .startsWith(`adversary: ${role} finished in `),
+                .startsWith(`[adversary] ${role} finished in `),
             `${role}: finish line`)
         }
         t.equal(lineFor(t, lines, 'verifier: '),
-            'adversary: verifier: 2 confirmed, 1 refuted, 0 unproven',
+            '[adversary] verifier: 2 confirmed, 1 refuted, 0 unproven',
             'the verifier tally')
         t.equal(lineFor(t, lines, 'budget exhausted'),
-            'adversary: budget exhausted after iteration 1/1 (1 unresolved)',
+            '[adversary] budget exhausted after iteration 1/1 (1 unresolved)',
             'the outcome line')
     })
 })
@@ -2971,10 +2972,10 @@ for (const args of [
                 t.equal(res.code, 0, 'exits 0')
                 const lines = stderrLines(res)
                 t.equal(lines.filter(l => {
-                    return l.startsWith('adversary: auditor: ')
+                    return l.startsWith('[adversary] auditor: ')
                 }).length, 0, 'no activity lines')
                 t.equal(lineFor(t, lines, 'iteration 1/'),
-                    'adversary: iteration 1/1',
+                    '[adversary] iteration 1/1',
                     'milestones print, against the effective budget')
                 const dir = path.join(ctx.repo.dir, '.scratch', 'review_01')
                 t.ok(fs.existsSync(path.join(dir, 'debug')),
@@ -3026,11 +3027,11 @@ test('a claude session prints one activity line per tool call',
             t.equal(res.code, 0, 'exits 0')
             const lines = stderrLines(res)
             const activity = lines
-                .filter(l => /^adversary: [a-z-]+: /.test(l))
-                .filter(l => !l.startsWith('adversary: verifier: '))
+                .filter(l => /^\[adversary\] [a-z-]+: /.test(l))
+                .filter(l => !l.startsWith('[adversary] verifier: '))
             t.deepEqual(activity, [
-                'adversary: auditor: read src/server/upload.ts',
-                'adversary: auditor: grep "sessionId" src',
+                '[adversary] auditor: read src/server/upload.ts',
+                '[adversary] auditor: grep "sessionId" src',
             ], 'the auditor\'s two tool calls, labelled with its role')
             for (const text of ['CLAUDE_THINKING_TEXT', 'CLAUDE_MODEL_TEXT']) {
                 t.ok(!res.stderr.includes(text), `${text} not printed`)
@@ -3064,12 +3065,12 @@ test('a claude stream with no result event is retried, then fails',
                 'no pragmatist report')
             const lines = stderrLines(res)
             t.ok(lines.some(l => l.startsWith(
-                'adversary: pragmatist-retry started (claude, ')),
+                '[adversary] pragmatist-retry started (claude, ')),
             'a retry starts')
-            t.ok(lines.some(l => l.startsWith('adversary: pragmatist failed')),
+            t.ok(lines.some(l => l.startsWith('[adversary] pragmatist failed')),
                 'the pragmatist row fails')
             t.ok(!lines.some(l => l.startsWith(
-                'adversary: pragmatist finished')), 'and never finishes')
+                '[adversary] pragmatist finished')), 'and never finishes')
             t.equal(summaryOf(ctx).degraded, true, 'degraded: true')
         })
     })
@@ -3111,11 +3112,11 @@ test('a pi session prints one activity line per tool call', async t => {
         t.equal(res.code, 0, 'exits 0')
         const lines = stderrLines(res)
         const activity = lines
-            .filter(l => /^adversary: [a-z-]+: /.test(l))
-            .filter(l => !l.startsWith('adversary: verifier: '))
+            .filter(l => /^\[adversary\] [a-z-]+: /.test(l))
+            .filter(l => !l.startsWith('[adversary] verifier: '))
         t.deepEqual(activity, [
-            'adversary: auditor: read src/server/upload.ts',
-            'adversary: auditor: grep "sessionId" src',
+            '[adversary] auditor: read src/server/upload.ts',
+            '[adversary] auditor: grep "sessionId" src',
         ], 'the auditor\'s two tool calls, labelled with its role')
         for (const text of ['PI_THINKING_TEXT', 'PI_MODEL_TEXT']) {
             t.ok(!res.stderr.includes(text), `${text} not printed`)
@@ -3150,12 +3151,12 @@ test('a pi stream with no assistant message is retried, then fails',
                 'no pragmatist report')
             const lines = stderrLines(res)
             t.ok(lines.some(l => l.startsWith(
-                'adversary: pragmatist-retry started (pi, ')),
+                '[adversary] pragmatist-retry started (pi, ')),
             'a retry starts')
-            t.ok(lines.some(l => l.startsWith('adversary: pragmatist failed')),
+            t.ok(lines.some(l => l.startsWith('[adversary] pragmatist failed')),
                 'the pragmatist row fails')
             t.ok(!lines.some(l => l.startsWith(
-                'adversary: pragmatist finished')), 'and never finishes')
+                '[adversary] pragmatist finished')), 'and never finishes')
             t.equal(summaryOf(ctx).degraded, true, 'degraded: true')
         })
     })

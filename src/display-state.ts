@@ -129,7 +129,7 @@ export function reduce (
 }
 
 /**
- * The plain-mode heartbeat, without the `adversary: ` prefix: every
+ * The plain-mode heartbeat, without the `[adversary] ` prefix: every
  * running role and its elapsed time, or `null` when nothing is running
  * or a line was printed less than `HEARTBEAT_MS` before `now`.
  */

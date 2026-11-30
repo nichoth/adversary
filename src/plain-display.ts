@@ -10,13 +10,18 @@ import {
     type ProgressEvent
 } from './progress.js'
 
+/** One stderr log line: `text` behind the `[adversary] ` prefix. */
+export function logLine (text:string):string {
+    return `[adversary] ${text}\n`
+}
+
 const INPUT_KIND = {
     diff: 'diff mode',
     full: 'full mode',
 } as const
 
 /**
- * The log line for one progress event, without the `adversary: `
+ * The log line for one progress event, without the `[adversary] `
  * prefix; `null` for an event that prints nothing.
  */
 export function plainLine (e:ProgressEvent):string|null {
@@ -91,7 +96,7 @@ export function plainDisplay (
         return e => {
             if (e.kind === 'role-activity') return
             const line = plainLine(e)
-            if (line !== null) write(`adversary: ${line}\n`)
+            if (line !== null) write(logLine(line))
         }
     }
 
@@ -100,7 +105,7 @@ export function plainDisplay (
     let timer:ReturnType<typeof setTimeout>|undefined
 
     const print = (line:string) => {
-        write(`adversary: ${line}\n`)
+        write(logLine(line))
         lastLineAt = Date.now()
     }
 

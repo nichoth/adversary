@@ -4,12 +4,12 @@ import { ConfigError } from './config.js'
 import { init, InitError } from './init.js'
 import { runSession } from './session.js'
 import { killAllHarnesses } from './adapters/index.js'
-import { plainDisplay } from './plain-display.js'
+import { logLine, plainDisplay } from './plain-display.js'
 import { terminalDisplay, type TerminalDisplay } from './terminal-display.js'
 import { SHOW_CURSOR } from './terminal.js'
 
 function log (line:string):void {
-    process.stderr.write(`adversary: ${line}\n`)
+    process.stderr.write(logLine(line))
 }
 
 /** A bad command-line argument. */

@@ -5,7 +5,7 @@ import {
     type DotStatus,
     type Row
 } from './display-state.js'
-import { plainLine } from './plain-display.js'
+import { logLine, plainLine } from './plain-display.js'
 import { formatElapsed, type ProgressEvent } from './progress.js'
 import {
     EMPTY_DOT,
@@ -183,7 +183,7 @@ export function terminalDisplay (
             if (e.kind === 'loop-end' || e.kind === 'interrupt') {
                 outcome = line
             }
-            paintWith(line === null ? '' : `adversary: ${line}\n`)
+            paintWith(line === null ? '' : logLine(line))
             arm()
         },
         stop () {
@@ -195,7 +195,7 @@ export function terminalDisplay (
             // the final block stays in scrollback, under the log
             repaint()
             drawn = 0
-            const last = outcome === null ? '' : `adversary: ${outcome}\n`
+            const last = outcome === null ? '' : logLine(outcome)
             stream.write(last + SHOW_CURSOR)
         },
     }

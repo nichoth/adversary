@@ -139,7 +139,7 @@ Single-context layout. See `docs/agents/domain.md`.
 
 - `runSession` never writes text. It calls `o.progress(event)` with a
   `ProgressEvent`; the CLI picks the display. `plainLine` maps one event
-  to one line (no `adversary: ` prefix) or `null`. One-off warnings use
+  to one line (no `[adversary] ` prefix) or `null`. One-off warnings use
   the `note` event.
 - `withRetry` emits `role-finish` only after `read` accepts a reply,
   with its `summarize(value)` as the result, and `role-failure` after

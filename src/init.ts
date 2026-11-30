@@ -23,6 +23,7 @@ import {
     startModel
 } from './choices.js'
 import { gitRoot } from './preflight.js'
+import { logLine } from './plain-display.js'
 
 /**
  * `adversary init` could not finish: bad input, or the config exists.
@@ -68,10 +69,10 @@ export async function init (opts:InitOptions):Promise<string> {
         reviewer
     )
     if (verifier.model === reviewer.model) {
-        process.stderr.write(
-            'adversary: warning: reviewer and verifier both use model ' +
-            `"${verifier.model}"; a different model checks findings better\n`
-        )
+        process.stderr.write(logLine(
+            'warning: reviewer and verifier both use model ' +
+            `"${verifier.model}"; a different model checks findings better`
+        ))
     }
     const separate = await ask(confirm, {
         message: 'Use a separate reporter? (otherwise the verifier reports)',
@@ -189,8 +190,8 @@ function codexCatalog ():CodexModel[] {
         const catalog = runCodexCatalog(args)
         if (catalog.length) return catalog
     }
-    process.stderr.write('adversary: warning: could not read the codex ' +
-        'model list; type the model name\n')
+    process.stderr.write(logLine('warning: could not read the codex ' +
+        'model list; type the model name'))
     return []
 }
 
