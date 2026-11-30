@@ -341,8 +341,11 @@ test('pi extractor finds no message without a usable reply', t => {
     }
     t.equal(piFinalMessage(
         end({ content: [text('a')], stopReason: 'stop' }) + '\njunk\n' +
-        end({ content: [{ type: 'thinking', thinking: 'x' }, text('b'),
-            text('c')], stopReason: 'stop' }) + '\n' +
+        end({
+            content: [{ type: 'thinking', thinking: 'x' }, text('b'),
+                text('c')],
+            stopReason: 'stop'
+        }) + '\n' +
         JSON.stringify({ type: 'agent_end', messages: [] })),
     'bc', 'the last assistant message wins, its text blocks joined')
 })

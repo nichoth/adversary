@@ -38,6 +38,7 @@ export default [
     },
     {
         rules: {
+            'no-control-regex': 'off',
             'dot-notation': 'off',
             'no-undef': 'off',
             // eslint-config-standard (the old base) allowed `void expr` as a
