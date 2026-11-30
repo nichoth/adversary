@@ -87,7 +87,7 @@ is a totally mechanical process, no intelligence needed.
 
 ### Review process
 
-The CLI starts three [persona](#personas) processes in parallel -- the
+The CLI starts three [persona processes](#personas) in parallel -- the
 [auditor](src/prompts/personas/auditor.md), the
 [red team](src/prompts/personas/red-team.md), and the
 [pragmatist](src/prompts/personas/pragmatist.md). Each is a separate
