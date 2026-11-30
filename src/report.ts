@@ -1,4 +1,5 @@
 import yaml from 'js-yaml'
+import { MAX_LINE, wrapMarkdown } from './wrap.js'
 import type {
     Bookkeeping,
     FindingFrontmatter,
@@ -275,10 +276,13 @@ export function checkVerifier (
     }
 }
 
-/** A report as the CLI writes it: frontmatter, blank line, body. */
+/**
+ * A report as the CLI writes it: frontmatter, blank line, body, with
+ * lines wrapped to `MAX_LINE` columns.
+ */
 export function renderReport (front:object, body:string):string {
-    const text = yaml.safeDump(front, { lineWidth: -1, noRefs: true })
-    return `---\n${text}---\n\n${body.trim()}\n`
+    const text = yaml.safeDump(front, { lineWidth: MAX_LINE, noRefs: true })
+    return `---\n${text}---\n\n${wrapMarkdown(body.trim())}\n`
 }
 
 /**

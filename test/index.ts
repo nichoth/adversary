@@ -8,6 +8,7 @@ import './progress.js'
 import './adapters.js'
 import './display-state.js'
 import './render.js'
+import './wrap.js'
 import './cleanup.js'  // keep last
 import { shardTests } from './helpers/shard.js'
 

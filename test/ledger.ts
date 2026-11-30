@@ -1,5 +1,6 @@
 import { test } from '@substrate-system/tapzero'
 import { buildLedger, type LedgerEvent } from '../src/ledger.js'
+import { mulberry32 } from './helpers/random.js'
 import type {
     FindingFrontmatter,
     PersonaName,
@@ -333,15 +334,6 @@ const PERSONAS:[PersonaName, string][] = [
 const SEVERITIES:Severity[] = ['critical', 'warning', 'info']
 const RULINGS = ['confirmed', 'refuted', 'unproven'] as const
 const RUNS = 500
-
-function mulberry32 (seed:number) {
-    return function () {
-        seed = (seed + 0x6D2B79F5) | 0
-        let x = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-        x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x
-        return ((x ^ (x >>> 14)) >>> 0) / 4294967296
-    }
-}
 
 /**
  * Drive a session the way the CLI loop does: personas answer what the

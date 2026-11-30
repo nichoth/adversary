@@ -317,6 +317,14 @@ Single-context layout. See `docs/agents/domain.md`.
   `relativeLinks` in `test/cli.ts`.
 - Use `cell` for table cells (escapes `|`), `oneLine` for headings and
   list items.
+- `renderReport` wraps every written `.md` file to `MAX_LINE` (79)
+  columns: the body through `wrapMarkdown` (`src/wrap.ts`), the
+  frontmatter through `safeDump`'s `lineWidth`. The wrapper only splits
+  long lines at spaces (never joins), never inside a code span or link
+  destination, never before a word that would open a block, and copies
+  code, tables, headings and HTML as they are. Tests in `test/wrap.ts`
+  check invariants (fit, same words, idempotent, no new block), not
+  exact output.
 - The session file-list test (`only the CLI writes into the session
   directory`) lists every file exactly; update it when adding one.
 - Manifest input: `collectInput(..., maxChars)` returns `input:
