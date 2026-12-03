@@ -117,7 +117,7 @@ so must be called by name.
 | Skill | What it does |
 |-------|--------------|
 | `adversary` | Puts the agent in a zero-trust review mode for the current conversation. |
-| `loop` | A review loop run inside the agent: one reviewer subagent, up to 3 rounds (5 for security or data-loss issues), and a ledger of findings. Forked from tstack's `sol-loop`. |
+| `loop` | A review loop run inside the agent: one reviewer subagent, up to 3 rounds (5 for security or data-loss issues), and a ledger of findings. Forked from [tstack's `sol-loop`](https://github.com/t3dotgg/tstack/blob/11e37a74d0a6868c121cd0910ab2b3bd9873b92a/skills/sol-loop/SKILL.md). |
 | `orchestrator` | Three persona subagents review in two rounds, then a deterministic Node script synthesizes the report. Forked from addyosmani/adverse; its helper scripts (Node 20+, no dependencies) install with the skill. |
 
 
