@@ -42,11 +42,8 @@ Overview for the session summary.
   * [Files](#files)
   * [Output](#output)
 - [Commands](#commands)
-  * [`init`](#init)
-  * [`[scope] [ref]`](#scope-ref)
-  * [`--budget`](#--budget)
-  * [`--debug`](#--debug)
-  * [`--quiet`](#--quiet)
+  * [`adversary init`](#adversary-init)
+  * [`adversary` options](#adversary-options)
 - [Config](#config)
 - [Design Docs](#design-docs)
 - [See Also](#see-also)
@@ -88,7 +85,7 @@ is a totally mechanical process, no intelligence needed.
 
 ### Review process
 
-The CLI starts three [persona processes](#personas) in parallel -- the
+The CLI starts **three [persona processes](#personas) in parallel** -- the
 [auditor](src/prompts/personas/auditor.md), the
 [red team](src/prompts/personas/red-team.md), and the
 [pragmatist](src/prompts/personas/pragmatist.md). Each is a separate
@@ -231,7 +228,7 @@ with their own tools.
 
 ### Personas
 
-The reviewer runs as three personas in parallel. Each one looks at the
+**The reviewer runs as three personas in parallel**. Each one looks at the
 code through a lens and leaves the others' concerns alone.
 
 | Persona | Lens | Finding IDs |
@@ -394,12 +391,14 @@ summary.
 
 ## Commands
 
+Main command is `npx adversary`.
+
 ```
 adversary [scope] [ref] [--budget N] [--debug] [--quiet]
 adversary init [--force]
 ```
 
-### `init`
+### `adversary init`
 
 Create the `.adversary.jsonc` config file. It asks for the harness,
 model, and effort for each role, an optional separate reporter, and the
@@ -426,7 +425,9 @@ It will not overwrite an existing config unless you pass `--force`.
 npx adversary init --force
 ```
 
-### `[scope] [ref]`
+### `adversary` options
+
+#### `[scope] [ref]`
 
 The scope for the review. Both arguments are optional.
 
@@ -441,17 +442,17 @@ exits with an error; write `./<name>` to mean the path. If it is neither,
 the CLI exits with an error. With two arguments, the first is the scope
 and the second is the ref.
 
-### `--budget`
+#### `--budget`
 
 The maximum number of iterations to run, an integer of at least 1.
 Overrides `budget` in `.adversary.jsonc`.
 
-### `--debug`
+#### `--debug`
 
 Also write every composed prompt and each process's raw stdout and
 stderr to `debug/` in the session directory.
 
-### `--quiet`
+#### `--quiet`
 
 Print terse progress on stderr, with no live status block even on a
 terminal: milestone lines (each iteration, each
