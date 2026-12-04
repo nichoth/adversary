@@ -1536,6 +1536,56 @@ test('full-mode persona and verifier reports carry mode: full',
         })
     })
 
+test('--full reviews every file even when the tree has changes',
+    async t => {
+        await withRepo(async ctx => {
+            ctx.repo.write('src/a.ts', 'UNCHANGED_A\n')
+            cleanTree(ctx.repo)
+            ctx.repo.write('src/b.ts', 'CHANGED_B\n')
+            ctx.fake.setScenario({ responses: cannedScenario() })
+            const res = await run(ctx, ['--full'])
+            t.equal(res.code, 0, 'exits 0')
+            t.equal(summaryFromStdout(res).mode, 'full', 'summary mode')
+            const calls = personaCalls(ctx)
+            t.equal(calls.length, 3, 'three persona processes')
+            for (const call of calls) {
+                t.ok(call.stdin.includes('UNCHANGED_A'), 'unchanged file')
+                t.ok(call.stdin.includes('CHANGED_B'), 'changed file')
+            }
+        })
+    })
+
+test('--full with a scope reviews only that directory', async t => {
+    await withRepo(async ctx => {
+        ctx.repo.write('src/a.ts', 'IN_SCOPE\n')
+        ctx.repo.write('lib/b.ts', 'OUT_OF_SCOPE\n')
+        cleanTree(ctx.repo)
+        ctx.repo.write('lib/c.ts', 'CHANGED_OUT_OF_SCOPE\n')
+        ctx.fake.setScenario({ responses: cannedScenario() })
+        const res = await run(ctx, ['--full', './src'])
+        t.equal(res.code, 0, 'exits 0')
+        const summary = summaryFromStdout(res)
+        t.equal(summary.mode, 'full', 'summary mode')
+        t.equal(summary.scope, 'src', 'summary scope')
+        for (const call of personaCalls(ctx)) {
+            t.ok(call.stdin.includes('IN_SCOPE'), 'file in scope')
+            t.ok(!call.stdin.includes('OUT_OF_SCOPE'), 'nothing outside')
+        }
+    })
+})
+
+test('--full with a ref exits 1 before any session exists', async t => {
+    await withRepo(async ctx => {
+        await expectSetupError(t, ctx, ['--full', '.', 'HEAD'])
+    })
+})
+
+test('--full with a single name that is only a ref exits 1', async t => {
+    await withRepo(async ctx => {
+        await expectSetupError(t, ctx, ['--full', 'HEAD'])
+    })
+})
+
 /** A phrase only a retry prompt contains: the appended error heading. */
 const RETRY_MATCH = 'Your previous reply was rejected'
 

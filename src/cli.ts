@@ -19,18 +19,21 @@ class UsageError extends Error {
 
 /**
  * Split the arguments into the `--budget N` (or `--budget=N`) value,
- * `null` when absent, the `--debug` and `--quiet` switches, and the
- * remaining positionals. The budget must be an integer of at least 1.
+ * `null` when absent, the `--debug`, `--quiet` and `--full` switches,
+ * and the remaining positionals. The budget must be an integer of at
+ * least 1.
  */
 function parseArgs (args:string[]):{
     budget:number|null;
     debug:boolean;
     quiet:boolean;
+    full:boolean;
     positionals:string[];
 } {
     let raw:string|undefined
     let debug = false
     let quiet = false
+    let full = false
     const positionals:string[] = []
     for (let i = 0; i < args.length; i++) {
         const arg = args[i]
@@ -46,12 +49,14 @@ function parseArgs (args:string[]):{
             debug = true
         } else if (arg === '--quiet') {
             quiet = true
+        } else if (arg === '--full') {
+            full = true
         } else {
             positionals.push(arg)
         }
     }
     if (raw === undefined) {
-        return { budget: null, debug, quiet, positionals }
+        return { budget: null, debug, quiet, full, positionals }
     }
     if (!/^\d+$/.test(raw) || Number(raw) < 1) {
         throw new UsageError(
@@ -59,7 +64,7 @@ function parseArgs (args:string[]):{
                 JSON.stringify(raw)}`
         )
     }
-    return { budget: Number(raw), debug, quiet, positionals }
+    return { budget: Number(raw), debug, quiet, full, positionals }
 }
 
 async function main (args:string[]):Promise<number> {
@@ -69,10 +74,15 @@ async function main (args:string[]):Promise<number> {
     try {
         if (args[0] === 'init') return await runInit(args.slice(1))
         const parsed = parseArgs(args)
-        const { budget, positionals } = parsed
+        const { budget, positionals, full } = parsed
         debug = parsed.debug
         quiet = parsed.quiet
-        setup = preflight(process.cwd(), process.env.PATH ?? '', positionals)
+        setup = preflight(
+            process.cwd(),
+            process.env.PATH ?? '',
+            positionals,
+            full
+        )
         if (budget !== null) {
             setup = { ...setup, config: { ...setup.config, budget } }
         }

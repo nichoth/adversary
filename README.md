@@ -30,10 +30,11 @@ Overview for the session summary.
   * [Verification process](#verification-process)
 - [Skills](#skills)
 - [Examples](#examples)
-  * [Review working tree vs last commit](#review-working-tree-vs-last-commit)
-  * [Review working tree vs `main` branch](#review-working-tree-vs-main-branch)
+  * [Review uncommitted changes](#review-uncommitted-changes)
+  * [Review changes since `main`](#review-changes-since-main)
   * [Review the given directory only](#review-the-given-directory-only)
   * [Review the given directory against the given git reference](#review-the-given-directory-against-the-given-git-reference)
+  * [Review every file](#review-every-file)
   * [Review with the given budget](#review-with-the-given-budget)
 - [How It Works](#how-it-works)
   * [Scope](#scope)
@@ -71,11 +72,14 @@ npx adversary init
 
 ## Start
 
-Review the current working tree
+Review your uncommitted changes (staged, unstaged, and untracked files)
 
 ```sh
 npx adversary
 ```
+
+If there are no uncommitted changes, it reviews every file instead. Pass
+[`--full`](#--full) to review every file either way. See [Scope](#scope).
 
 This will start a loop of *review* then *verify*.
 
@@ -141,13 +145,13 @@ choose from a prompt.
 
 ## Examples
 
-### Review working tree vs last commit
+### Review uncommitted changes
 
 ```sh
 npx adversary
 ```
 
-### Review working tree vs `main` branch
+### Review changes since `main`
 
 ```sh
 npx adversary main
@@ -155,8 +159,7 @@ npx adversary main
 
 ### Review the given directory only
 
-Review the current working tree of the given directory, compared against
-the last commit.
+Review uncommitted changes in the given directory.
 
 ```sh
 npx adversary ./src/feature
@@ -173,6 +176,19 @@ npx adversary ./src/feature main
 
 ```sh
 npx adversary ./src/feature 05c8ef5
+```
+
+### Review every file
+
+Review every file as it is now, changed or not. Takes an optional scope,
+but no ref.
+
+```sh
+npx adversary --full
+```
+
+```sh
+npx adversary --full ./src/feature
 ```
 
 ### Review with the given budget
@@ -215,10 +231,11 @@ By default, the review covers the change from the base to your working
 tree: staged, unstaged, and untracked files that are not ignored. This is
 *diff mode*. The base is `HEAD`, or the ref you pass.
 
-If that diff is empty, the CLI falls back to *full mode*: it reviews every
-tracked and untracked non-ignored file in the scope, minus binary files,
-lockfiles, minified files, and empty files. It says so in one line on
-stderr. If full mode finds nothing to review, the CLI exits 2.
+With [`--full`](#--full), or when that diff is empty, the CLI uses *full
+mode*: it reviews every tracked and untracked non-ignored file in the
+scope, minus binary files, lockfiles, minified files, and empty files. It
+says so in one line on stderr. If full mode finds nothing to review, the
+CLI exits 2.
 
 The output directory (`outDir`) is always excluded from the review.
 
@@ -395,6 +412,7 @@ Main command is `npx adversary`.
 
 ```
 adversary [scope] [ref] [--budget N] [--debug] [--quiet]
+adversary --full [scope] [--budget N] [--debug] [--quiet]
 adversary init [--force]
 ```
 
@@ -441,6 +459,13 @@ revision is the ref. If a name is both a path and a revision, the CLI
 exits with an error; write `./<name>` to mean the path. If it is neither,
 the CLI exits with an error. With two arguments, the first is the scope
 and the second is the ref.
+
+#### `--full`
+
+Review every file under the scope as it is now, not the diff. This is
+[full mode](#scope), which the CLI also uses when the diff is empty. It
+takes an optional scope and no ref: a ref, or a single argument that is
+not an existing path, exits with an error.
 
 #### `--budget`
 

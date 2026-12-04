@@ -18,14 +18,19 @@ export interface PreflightResult {
     target:Target;
 }
 
-/** What a session reviews: the scope and the base it is diffed from. */
+/**
+ * What a session reviews: the scope and the base it is diffed from, or,
+ * with `full`, every reviewable file under the scope.
+ */
 export interface Target {
     /** Scope relative to the repository root, `/`-separated; `.` is all. */
     scope:string;
     /** The ref as the user gave it, or null for `HEAD`. */
     ref:string|null;
-    /** The sha actually diffed against. */
+    /** The sha actually diffed against; `HEAD` with `full`. */
     base:string;
+    /** Review every file under the scope, not the diff (`--full`). */
+    full:boolean;
 }
 
 /**
@@ -35,12 +40,15 @@ export interface Target {
 export function preflight (
     cwd:string,
     envPath:string = process.env.PATH ?? '',
-    positionals:string[] = []
+    positionals:string[] = [],
+    full = false
 ):PreflightResult {
     const root = gitRoot(cwd)
     const config = loadConfig(root)
     const binaries = findHarnesses(config, envPath)
-    const target = resolveTarget(cwd, root, positionals)
+    const target = full ?
+        resolveFullTarget(cwd, root, positionals) :
+        resolveTarget(cwd, root, positionals)
     return { root, config, binaries, target }
 }
 
@@ -57,7 +65,7 @@ export function resolveTarget (
     if (positionals.length > 2) {
         throw new PreflightError(
             `unexpected argument ${JSON.stringify(positionals[2])}; ` +
-            'usage: adversary [scope] [ref]'
+            'usage: adversary [--full] [scope] [ref]'
         )
     }
 
@@ -85,7 +93,28 @@ export function resolveTarget (
     }
 
     const scope = scopeArg === null ? '.' : toScope(cwd, root, scopeArg)
-    return { scope, ref, base: resolveBase(root, ref) }
+    return { scope, ref, base: resolveBase(root, ref), full: false }
+}
+
+/**
+ * Read `[scope]` for `--full`. There is nothing to diff, so a ref is an
+ * error, and a single name must be an existing path.
+ */
+export function resolveFullTarget (
+    cwd:string,
+    root:string,
+    positionals:string[]
+):Target {
+    if (positionals.length > 1) {
+        throw new PreflightError(
+            `unexpected argument ${JSON.stringify(positionals[1])}; ` +
+            '--full takes no ref; usage: adversary --full [scope]'
+        )
+    }
+    const scope = positionals.length ?
+        toScope(cwd, root, positionals[0]) :
+        '.'
+    return { scope, ref: null, base: resolveBase(root, null), full: true }
 }
 
 function toScope (cwd:string, root:string, arg:string):string {

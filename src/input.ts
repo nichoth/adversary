@@ -44,9 +44,9 @@ export interface ReviewMaterial {
 }
 
 /**
- * What a session reviews: the diff from `base`, or, when that diff is
- * empty, every reviewable file under the scope (full mode). `null` when
- * full mode finds nothing to review. When the inline text would exceed
+ * What a session reviews: the diff from `base`, or, with `full` or when
+ * that diff is empty, every reviewable file under the scope (full mode).
+ * `null` when full mode finds nothing to review. When the inline text would exceed
  * `maxChars`, the result is a manifest instead, and agents read the
  * files with their own tools.
  */
@@ -55,9 +55,10 @@ export function collectInput (
     outDir:string,
     base:string,
     scope:string,
-    maxChars:number
+    maxChars:number,
+    full = false
 ):ReviewMaterial|null {
-    const { diff } = collectDiff(root, outDir, base, scope)
+    const diff = full ? '' : collectDiff(root, outDir, base, scope).diff
     if (diff) {
         // one `diff --git` header per file, tracked or untracked
         const count = diff.match(/^diff --git /gm)?.length ?? 0

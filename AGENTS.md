@@ -271,13 +271,18 @@ Single-context layout. See `docs/agents/domain.md`.
   read-modify-write, so concurrent counts can be lost.
 - A scenario whose verifier disputes a warning loops to the budget; use
   a budget-1 config when a test means a single iteration.
-- Input mode: `collectInput` in `input.ts` returns the diff, or (when the
-  diff is empty) every reviewable file under the scope as full mode, or
+- Input mode: `collectInput` in `input.ts` returns the diff, or (with
+  `--full`, i.e. `Target.full`, or when the diff is empty) every
+  reviewable file under the scope as full mode, or
   `null`, which makes `runSession` return exit 2 before any session
   directory exists. Full-mode filters (lockfile names, minified, binary,
   empty, non-regular files) live in `collectFull`.
 - A full-mode test must commit `.adversary.jsonc` (`cleanTree` in
   `test/cli.ts`): `writeConfig` leaves it untracked, which is a diff.
+  A `--full` test need not: the diff is never collected.
+- `--full` targets come from `resolveFullTarget` in `preflight.ts`:
+  `[scope]` only (a ref is a setup error), `ref: null`, `base` is
+  `HEAD`, so the summary keeps its keys.
 
 ## Validation and retries (`src/report.ts`, `src/session.ts`)
 

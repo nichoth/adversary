@@ -105,12 +105,14 @@ export function createSessionDir (outDir:string):string {
 export async function runSession (o:SessionOptions):Promise<SessionResult> {
     const { root, config } = o
     const note = (text:string) => o.progress({ kind: 'note', text })
-    const { scope, ref, base } = o.target
+    const { scope, ref, base, full } = o.target
     const material = collectInput(root, config.outDir, base, scope,
-        config.maxChars)
+        config.maxChars, full)
     if (!material) {
-        note('nothing to review: the diff is empty and the scope has ' +
-            'no reviewable files')
+        note(full ?
+            'nothing to review: the scope has no reviewable files' :
+            'nothing to review: the diff is empty and the scope has ' +
+                'no reviewable files')
         return { summaryPath: null, exitCode: 2 }
     }
     o.progress({
