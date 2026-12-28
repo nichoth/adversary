@@ -10,11 +10,13 @@ import {
     startModel
 } from '../src/choices.js'
 
-test('claude model choices are the four model IDs, then Other', t => {
+test('claude model choices are the model IDs, then Other', t => {
     const choices = modelChoices(CLAUDE_MODELS)
     t.deepEqual(choices.map(c => c.value), [
         'claude-fable-5-2',
+        'claude-opus-5-6',
         'claude-opus-5-5',
+        'claude-sonnet-5-6',
         'claude-sonnet-5-5',
         'claude-haiku-5-5',
         null
@@ -23,7 +25,7 @@ test('claude model choices are the four model IDs, then Other', t => {
 
 test('the verifier starts on the first model not the reviewer\'s', t => {
     t.equal(startModel(CLAUDE_MODELS, 'claude-fable-5-2'),
-        'claude-opus-5-5', 'skips the reviewer model when it is first')
+        'claude-opus-5-6', 'skips the reviewer model when it is first')
     t.equal(startModel(CLAUDE_MODELS, 'claude-opus-5-5'),
         'claude-fable-5-2', 'first model when the reviewer used another')
     t.equal(startModel(CLAUDE_MODELS, 'custom-model'),

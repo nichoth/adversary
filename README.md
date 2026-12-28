@@ -117,7 +117,6 @@ The package ships agent skills in `dist/skills/`. They are separate
 from the CLI.  Each one sets `disable-model-invocation: true`,
 so must be called by name.
 
-
 | Skill | What it does |
 |-------|--------------|
 | `adversary` | Puts the agent in a zero-trust review mode for the current conversation. |
