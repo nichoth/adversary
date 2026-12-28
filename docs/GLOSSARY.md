@@ -106,7 +106,14 @@ Each persona prompt defines what the levels mean for its lens.
 
 **Confirmed** -- Ruling: the defect is real, with evidence. Closes the
 finding. The verifier may change the finding's severity when it
-confirms; the verifier's severity is the one that counts.
+confirms; the verifier's severity is the one that counts. Every
+confirmed finding also gets a *Likelihood*.
+
+**Likelihood** -- Whether real use of the code will reach a confirmed
+defect, set by the verifier: `likely` (ordinary use reaches it), `rare`
+(an unusual but plausible trigger), or `contrived` (a trigger no real
+user is expected to produce). Judged apart from *Severity*. The summary
+lists confirmed findings by likelihood first.
 
 **Refuted** -- Ruling: the claim is wrong, with evidence. The persona must
 defend or withdraw it next iteration.
@@ -138,8 +145,9 @@ the session ended early.
 
 **Session verdict** -- The one-line call at the top of the session
 summary, computed from the ledger: `BLOCK` if any confirmed `critical`,
-`CHANGES` if any confirmed `warning`, else `APPROVE`. Persona verdicts do
-not feed it.
+`CHANGES` if any confirmed `warning`, else `APPROVE`. A confirmed
+finding whose likelihood is `contrived` does not count. Persona verdicts
+do not feed it.
 
 **Outcome** -- How a session ended: `converged` (nothing disputed),
 `budget-exhausted`, `aborted` (the verifier failed), or `interrupted`
@@ -149,7 +157,8 @@ not feed it.
 iteration and was left out.
 
 **Ledger** -- The record of every finding in a session: ID, persona,
-severity, the ruling it got in each iteration, and its final status.
+severity, likelihood, the ruling it got in each iteration, and its final
+status.
 Built by the CLI from report frontmatter, never by a model.
 
 ## Internals

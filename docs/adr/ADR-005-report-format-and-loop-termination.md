@@ -40,11 +40,12 @@ Content keys, written by the model:
 | `findings` | persona reports | list of `{ id, severity, title, file, line }` |
 | `defended` | persona reports | IDs the persona defends this iteration |
 | `withdrawn` | persona reports | IDs the persona withdraws this iteration |
-| `rulings` | verifier report | map from ID to `{ ruling, severity? }` |
+| `rulings` | verifier report | map from ID to `{ ruling, severity?, likelihood? }` |
 
 `severity` is `critical`, `warning`, or `info`. `ruling` is `confirmed`,
 `refuted`, or `unproven`. A ruling may carry `severity` only when it is
-`confirmed`.
+`confirmed`. `likelihood` is `likely`, `rare`, or `contrived`; a
+`confirmed` ruling must carry it, and no other ruling may.
 
 The body has one `## <ID>: <title>` section per finding (persona) or one
 `## <ID>` section per ruling (verifier). Persona sections hold the detail
@@ -59,9 +60,23 @@ number the CLI gives the persona.
 findings:
 
 - `confirmed` -- the defect is real, with evidence. The verifier may
-  re-judge the severity.
+  re-judge the severity, and it always sets a likelihood.
 - `refuted` -- the claim is wrong, with evidence.
 - `unproven` -- plausible, but the report does not show it.
+
+**Likelihood.** `confirmed` says a finding is true, not that anyone will
+hit it. On every confirmed finding the verifier also says whether real use
+of the code reaches the defect:
+
+- `likely` -- ordinary use reaches it.
+- `rare` -- the trigger is unusual but plausible; some real user will
+  produce it.
+- `contrived` -- the trigger is input or an environment no real user is
+  expected to produce, or it needs an attacker who already holds a stronger
+  capability than the defect gives.
+
+Likelihood is judged apart from severity: severity is how bad the defect is
+once reached, likelihood is whether it will be reached.
 
 A finding is open if it is new in this iteration or the persona defended it
 after a `refuted` or `unproven` ruling. A persona may instead withdraw a
@@ -101,7 +116,13 @@ Persona verdicts never end a session.
 
 **Session verdict.** Computed by the CLI from the ledger: `BLOCK` if any
 confirmed finding has effective severity `critical`, else `CHANGES` if any
-has `warning`, else `APPROVE`. Persona verdicts never feed it.
+has `warning`, else `APPROVE`. A confirmed finding with likelihood
+`contrived` is listed in the summary but does not count toward the verdict.
+Persona verdicts never feed it.
+
+**Summary order.** The session summary lists confirmed findings by
+likelihood (`likely`, `rare`, `contrived`), then effective severity, then
+ID.
 
 **Validation.** Per report: frontmatter parses; required keys are present;
 IDs use the persona's prefix; new IDs are not reused and start at the given
@@ -140,3 +161,16 @@ Amended by the CLI spec (`.scratch/cli/spec.md`):
   follows the verifier.
 - Disputed `info` findings do not count toward `disputed`.
 - The session verdict (`BLOCK`, `CHANGES`, `APPROVE`).
+
+Amended 2026-12-27, after a review of `microtags` confirmed 16 findings
+of which three were likely to be hit, with nothing in the session to tell
+them apart:
+
+- Every `confirmed` ruling carries a required `likelihood` (`likely`,
+  `rare`, or `contrived`), recorded in the ledger. Severity rubrics rank
+  the kind of precondition, not how probable it is, so severity alone
+  could not carry this.
+- A `contrived` confirmed finding does not count toward the session
+  verdict.
+- The summary lists confirmed findings by likelihood before severity, and
+  the reporter orders its suggested fixes the same way.

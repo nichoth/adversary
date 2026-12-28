@@ -323,6 +323,58 @@ test('session verdict follows confirmed severities, not personas', t => {
     t.equal(empty.verdict, 'APPROVE', 'no findings approves')
 })
 
+test('a confirmed finding records the verifier\'s likelihood', t => {
+    const ledger = buildLedger([
+        persona('auditor', 1, {
+            findings: [finding('AUD-01'), finding('AUD-02')],
+        }),
+        verifier(1, {
+            'AUD-01': { ruling: 'confirmed', likelihood: 'rare' },
+            'AUD-02': { ruling: 'refuted' },
+        }),
+    ])
+    const [confirmed, refuted] = ledger.findings
+    t.equal(confirmed.likelihood, 'rare', 'likelihood kept')
+    t.equal(confirmed.rulings[0].likelihood, 'rare',
+        'in the ruling history too')
+    t.equal(refuted.likelihood, null, 'none on a refuted finding')
+})
+
+test('a contrived finding does not count toward the verdict', t => {
+    const contrived = buildLedger([
+        persona('red-team', 1, {
+            findings: [finding('RED-01', 'critical'), finding('RED-02')],
+        }),
+        verifier(1, {
+            'RED-01': { ruling: 'confirmed', likelihood: 'contrived' },
+            'RED-02': { ruling: 'confirmed', likelihood: 'contrived' },
+        }),
+    ])
+    t.equal(contrived.verdict, 'APPROVE', 'only contrived findings approve')
+    t.equal(contrived.counts.confirmed, 2, 'still counted as confirmed')
+
+    const rare = buildLedger([
+        persona('red-team', 1, {
+            findings: [finding('RED-01', 'critical'), finding('RED-02')],
+        }),
+        verifier(1, {
+            'RED-01': { ruling: 'confirmed', likelihood: 'contrived' },
+            'RED-02': { ruling: 'confirmed', likelihood: 'rare' },
+        }),
+    ])
+    t.equal(rare.verdict, 'CHANGES', 'a rare warning still counts')
+
+    const likely = buildLedger([
+        persona('red-team', 1, {
+            findings: [finding('RED-01', 'critical')],
+        }),
+        verifier(1, {
+            'RED-01': { ruling: 'confirmed', likelihood: 'likely' },
+        }),
+    ])
+    t.equal(likely.verdict, 'BLOCK', 'a likely critical blocks')
+})
+
 // ---- properties over random session histories ----
 
 const STATUSES = [
@@ -333,6 +385,7 @@ const PERSONAS:[PersonaName, string][] = [
 ]
 const SEVERITIES:Severity[] = ['critical', 'warning', 'info']
 const RULINGS = ['confirmed', 'refuted', 'unproven'] as const
+const LIKELIHOODS = ['likely', 'rare', 'contrived'] as const
 const RUNS = 500
 
 /**
@@ -390,9 +443,12 @@ function randomSession (seed:number) {
         const rulings:Record<string, VerifierRuling> = {}
         for (const id of toRule) {
             const ruling = pick(RULINGS)
-            rulings[id] = ruling === 'confirmed' && rand() < 0.3 ?
-                { ruling, severity: pick(SEVERITIES) } :
-                { ruling }
+            if (ruling !== 'confirmed') {
+                rulings[id] = { ruling }
+                continue
+            }
+            rulings[id] = { ruling, likelihood: pick(LIKELIHOODS) }
+            if (rand() < 0.3) rulings[id].severity = pick(SEVERITIES)
         }
         events.push(verifier(i, rulings, budget))
         endedOnVerifier = true

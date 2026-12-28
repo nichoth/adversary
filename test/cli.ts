@@ -273,6 +273,10 @@ function personaReport (
     return `---\n${front}---\n\n${body}`
 }
 
+/** A confirmed ruling as a model writes it: `likelihood` is required. */
+const CONFIRMED = { ruling: 'confirmed', likelihood: 'likely' }
+const CONFIRMED_CRITICAL = { ...CONFIRMED, severity: 'critical' }
+
 function verifierReport (rulings:Record<string, unknown>):string {
     const front = yaml.dump({ rulings })
     const body = Object.keys(rulings)
@@ -308,9 +312,9 @@ function cannedScenario ():FakeResponse[] {
         {
             match: 'You are the verifier',
             stdout: verifierReport({
-                'AUD-01': { ruling: 'confirmed', severity: 'critical' },
+                'AUD-01': CONFIRMED_CRITICAL,
                 'RED-01': { ruling: 'refuted' },
-                'PRA-01': { ruling: 'confirmed' }
+                'PRA-01': CONFIRMED
             })
         },
         {
@@ -1116,13 +1120,13 @@ const DISPUTE_AUD_01:Turn[] = [
         },
         rulings: {
             'AUD-01': { ruling: 'refuted' },
-            'RED-01': { ruling: 'confirmed' },
-            'PRA-01': { ruling: 'confirmed' }
+            'RED-01': CONFIRMED,
+            'PRA-01': CONFIRMED
         }
     },
     {
         personas: { auditor: turnReport({ defended: ['AUD-01'] }) },
-        rulings: { 'AUD-01': { ruling: 'confirmed' } }
+        rulings: { 'AUD-01': CONFIRMED }
     }
 ]
 
@@ -1163,16 +1167,16 @@ test('iteration 2 lists confirmed IDs and the next free ID', async t => {
                     })
                 },
                 rulings: {
-                    'RED-01': { ruling: 'confirmed' },
+                    'RED-01': CONFIRMED,
                     'RED-02': { ruling: 'refuted' },
-                    'RED-03': { ruling: 'confirmed' }
+                    'RED-03': CONFIRMED
                 }
             },
             {
                 personas: {
                     'red-team': turnReport({ defended: ['RED-02'] })
                 },
-                rulings: { 'RED-02': { ruling: 'confirmed' } }
+                rulings: { 'RED-02': CONFIRMED }
             }
         ])
         t.equal(res.code, 0, 'exits 0')
@@ -1377,7 +1381,7 @@ test('--debug writes raw stdout and stderr per process, even on failure',
             responses[0] = {
                 ...responses[0],
                 stdout: verifierReport({
-                    'AUD-01': { ruling: 'confirmed', severity: 'critical' },
+                    'AUD-01': CONFIRMED_CRITICAL,
                     'RED-01': { ruling: 'refuted' }
                 })
             }
@@ -1589,7 +1593,6 @@ test('--full with a single name that is only a ref exits 1', async t => {
 /** A phrase only a retry prompt contains: the appended error heading. */
 const RETRY_MATCH = 'Your previous reply was rejected'
 
-const CONFIRMED = { ruling: 'confirmed' }
 const CONFIRM_ALL = {
     'AUD-01': CONFIRMED,
     'RED-01': CONFIRMED,
@@ -1872,7 +1875,7 @@ test('re-filing a confirmed ID triggers a retry', async t => {
                     })
                 },
                 rulings: {
-                    'AUD-01': { ruling: 'confirmed' },
+                    'AUD-01': CONFIRMED,
                     'RED-01': { ruling: 'refuted' }
                 }
             },
@@ -1881,7 +1884,7 @@ test('re-filing a confirmed ID triggers a retry', async t => {
                     auditor: refile,
                     'red-team': turnReport({ defended: ['RED-01'] })
                 },
-                rulings: { 'RED-01': { ruling: 'confirmed' } }
+                rulings: { 'RED-01': CONFIRMED }
             }
         ])
         // after the two verifier responses: the retry files nothing
@@ -1925,6 +1928,37 @@ test('a verifier report missing a ruling for an open ID is retried',
             t.equal(summaryOf(ctx).outcome, 'converged', 'converged')
         })
     })
+
+test('a confirmed ruling with no likelihood is retried', async t => {
+    await withRepo(async ctx => {
+        const bare = { ruling: 'confirmed' }
+        const contrived = { ruling: 'confirmed', likelihood: 'contrived' }
+        const res = await retrySession(ctx, [], {
+            rulings: { 'AUD-01': bare, 'RED-01': bare, 'PRA-01': bare },
+            verifier: [{
+                match: [VERIFIER_MATCH, RETRY_MATCH],
+                stdout: verifierReport({
+                    'AUD-01': contrived,
+                    'RED-01': contrived,
+                    'PRA-01': contrived
+                })
+            }]
+        })
+        t.equal(res.code, 0, 'exits 0')
+        const calls = ctx.fake.calls()
+            .filter(c => c.stdin.includes(VERIFIER_MATCH))
+        t.equal(calls.length, 2, 'the verifier is invoked twice')
+        const findings = readLedger(ctx).findings as unknown as
+            { status:string, likelihood:string }[]
+        t.deepEqual(
+            findings.map(f => [f.status, f.likelihood]),
+            Array(3).fill(['confirmed', 'contrived']),
+            'ledger.json has the retry\'s likelihood'
+        )
+        t.equal(summaryOf(ctx).verdict, 'APPROVE',
+            'contrived warnings do not ask for changes')
+    })
+})
 
 /** `report` with its body removed: frontmatter only, no sections. */
 function withoutBody (report:string):string {
@@ -2142,7 +2176,7 @@ test('a confirmed finding\'s persona and verifier sections are copied ' +
             '---',
             yaml.dump({
                 rulings: {
-                    'AUD-01': { ruling: 'confirmed', severity: 'critical' },
+                    'AUD-01': CONFIRMED_CRITICAL,
                     'RED-01': CONFIRMED,
                     'PRA-01': CONFIRMED,
                 }
@@ -2466,8 +2500,8 @@ test('SIGINT during iteration 2 keeps iteration 1\'s rulings',
                 .map(f => [f.id, f.rulings]))
             t.deepEqual(rulings, {
                 'AUD-01': [{ iteration: 1, ruling: 'refuted' }],
-                'RED-01': [{ iteration: 1, ruling: 'confirmed' }],
-                'PRA-01': [{ iteration: 1, ruling: 'confirmed' }]
+                'RED-01': [{ iteration: 1, ...CONFIRMED }],
+                'PRA-01': [{ iteration: 1, ...CONFIRMED }]
             }, 'iteration 1 rulings are kept')
             t.equal(summaryOf(ctx).outcome, 'interrupted',
                 'outcome: interrupted')
@@ -2759,7 +2793,7 @@ test('after each verifier ruling a tally line prints', async t => {
                 },
                 rulings: {
                     'AUD-01': { ruling: 'unproven' },
-                    'PRA-02': { ruling: 'confirmed' }
+                    'PRA-02': CONFIRMED
                 }
             }
         ], ['--budget', '2'])

@@ -1,4 +1,5 @@
 import type {
+    Likelihood,
     PersonaName,
     PersonaReportFrontmatter,
     Ruling,
@@ -34,6 +35,7 @@ export interface RulingRecord {
     iteration:number;
     ruling:Ruling;
     severity?:Severity;
+    likelihood?:Likelihood;
 }
 
 export interface LedgerEntry {
@@ -44,6 +46,8 @@ export interface LedgerEntry {
     line:number;
     severity:Severity;
     verifierSeverity:Severity|null;
+    /** The verifier's likelihood, once it confirmed the finding */
+    likelihood:Likelihood|null;
     rulings:RulingRecord[];
     defenses:number;
     dropped:boolean;
@@ -90,9 +94,14 @@ export function effectiveSeverity (entry:LedgerEntry):Severity {
     return entry.verifierSeverity ?? entry.severity
 }
 
+/**
+ * A confirmed `contrived` finding is listed, but real use of the code is
+ * not expected to reach it, so it does not count toward the verdict.
+ */
 function verdictOf (findings:LedgerEntry[]):SessionVerdict {
     const severities = findings
         .filter(f => f.status === 'confirmed')
+        .filter(f => f.likelihood !== 'contrived')
         .map(effectiveSeverity)
     if (severities.includes('critical')) return 'BLOCK'
     if (severities.includes('warning')) return 'CHANGES'
@@ -141,6 +150,7 @@ export function buildLedger (events:LedgerEvent[]):Ledger {
                         line: f.line,
                         severity: f.severity,
                         verifierSeverity: null,
+                        likelihood: null,
                         rulings: [],
                         defenses: 0,
                         dropped: false,
@@ -178,6 +188,7 @@ export function buildLedger (events:LedgerEvent[]):Ledger {
                 if (rul.ruling === 'confirmed') {
                     st.phase = 'closed'
                     st.entry.verifierSeverity = rul.severity ?? null
+                    st.entry.likelihood = rul.likelihood ?? null
                 } else if (st.entry.severity === 'info') {
                     // recorded, but never sent back
                     st.phase = 'closed'

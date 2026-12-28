@@ -7,7 +7,13 @@ import {
 } from './ledger.js'
 import { renderReport } from './report.js'
 import { cell, oneLine } from './reviewer-index.js'
-import type { InputKind, Mode, PersonaName, Severity } from './types.js'
+import type {
+    InputKind,
+    Likelihood,
+    Mode,
+    PersonaName,
+    Severity,
+} from './types.js'
 
 export type Outcome =
     'converged'|'budget-exhausted'|'aborted'|'interrupted'
@@ -42,6 +48,7 @@ export interface SummaryInput {
 
 const PERSONAS:PersonaName[] = ['auditor', 'red-team', 'pragmatist']
 const SEVERITY_ORDER:Severity[] = ['critical', 'warning', 'info']
+const LIKELIHOOD_ORDER:Likelihood[] = ['likely', 'rare', 'contrived']
 
 /**
  * The session summary, generated from the ledger and the reports with
@@ -84,14 +91,19 @@ export function renderSummary (s:SummaryInput):string {
 
 function heading (s:SummaryInput):string {
     const confirmed = { critical: 0, warning: 0, info: 0 }
+    const likelihood = { likely: 0, rare: 0, contrived: 0 }
     for (const f of s.ledger.findings) {
-        if (f.status === 'confirmed') confirmed[effectiveSeverity(f)] += 1
+        if (f.status !== 'confirmed') continue
+        confirmed[effectiveSeverity(f)] += 1
+        if (f.likelihood) likelihood[f.likelihood] += 1
     }
     const line = [
         s.ledger.verdict,
         outcomeText(s),
         `confirmed: ${confirmed.critical} critical, ` +
             `${confirmed.warning} warning, ${confirmed.info} info`,
+        `likelihood: ${likelihood.likely} likely, ` +
+            `${likelihood.rare} rare, ${likelihood.contrived} contrived`,
     ].join(' -- ')
     return `# ${s.ledger.verdict}\n\n${line}`
 }
@@ -110,7 +122,7 @@ function outcomeText (s:SummaryInput):string {
 }
 
 function confirmedSection (s:SummaryInput):string {
-    const found = bySeverity(s.ledger.findings
+    const found = byLikelihood(s.ledger.findings
         .filter(f => f.status === 'confirmed'))
     if (!found.length) return '## Confirmed\n\nNone.'
     const parts = found.map(f => {
@@ -122,9 +134,12 @@ function confirmedSection (s:SummaryInput):string {
             const sev = r.severity ? ` (${r.severity})` : ''
             return `iteration ${r.iteration} ${r.ruling}${sev}`
         }).join(', ')
+        const rating = f.likelihood ?
+            `${severity}, ${f.likelihood}` :
+            severity
         return [
             `### ${f.id}: ${oneLine(f.title)}`,
-            `${severity}, \`${location(f)}\`, ${origin}`,
+            `${rating}, \`${location(f)}\`, ${origin}`,
             '#### Finding',
             sectionBody(s.sections.filed.get(f.id)),
             '#### Evidence',
@@ -253,6 +268,19 @@ function bySeverity (findings:LedgerEntry[]):LedgerEntry[] {
             SEVERITY_ORDER.indexOf(effectiveSeverity(b))
         return d || a.id.localeCompare(b.id)
     })
+}
+
+/**
+ * Sorted by likelihood (a finding without one goes last), then by
+ * effective severity, then ID.
+ */
+function byLikelihood (findings:LedgerEntry[]):LedgerEntry[] {
+    const rank = (f:LedgerEntry):number => {
+        return f.likelihood ?
+            LIKELIHOOD_ORDER.indexOf(f.likelihood) :
+            LIKELIHOOD_ORDER.length
+    }
+    return bySeverity(findings).sort((a, b) => rank(a) - rank(b))
 }
 
 /** Persona reports that filed or defended `id`, in session order. */

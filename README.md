@@ -269,7 +269,8 @@ One *iteration* is a reviewer pass followed by a verifier pass:
 2. The CLI writes a review index for the iteration.
 3. The verifier reads the reports and rules on every open finding:
    `confirmed`, `refuted`, or `unproven`. When it confirms a finding, it
-   may change its severity.
+   may change its severity, and it sets a likelihood: `likely`, `rare`,
+   or `contrived`.
 
 A `critical` or `warning` finding ruled `refuted` or `unproven` is
 *disputed*. In the next iteration, each persona sees the verifier's
@@ -281,8 +282,15 @@ loop going.
 A finding still disputed after two defenses, or when the budget runs out,
 is closed as `unresolved`, and the summary shows both sides.
 
+`confirmed` means a finding is true. Its likelihood says whether real
+use of the code will reach it: `likely` in ordinary use, `rare` for an
+unusual but plausible trigger, and `contrived` for one no real user is
+expected to produce. The summary lists confirmed findings by likelihood,
+then severity.
+
 The session verdict is `BLOCK` if any confirmed finding is `critical`,
-`CHANGES` if any is a `warning`, and `APPROVE` otherwise.
+`CHANGES` if any is a `warning`, and `APPROVE` otherwise. A `contrived`
+finding is listed but does not count toward the verdict.
 
 ### Files
 
@@ -348,7 +356,7 @@ re: reviewer_01/README.md  # <-- response to
 scope: .
 mode: diff
 rulings:
-  AUD-01: { ruling: confirmed, severity: critical }
+  AUD-01: { ruling: confirmed, severity: critical, likelihood: likely }
   RED-01: { ruling: unproven }
 disputed: 1
 ---

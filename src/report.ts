@@ -3,6 +3,7 @@ import { MAX_LINE, wrapMarkdown } from './wrap.js'
 import type {
     Bookkeeping,
     FindingFrontmatter,
+    Likelihood,
     PersonaName,
     PersonaVerdict,
     Ruling,
@@ -62,6 +63,7 @@ function isRecord (v:unknown):v is Record<string, unknown> {
 const VERDICTS = ['approve', 'conditional', 'reject']
 const SEVERITIES = ['critical', 'warning', 'info']
 const RULINGS = ['confirmed', 'refuted', 'unproven']
+const LIKELIHOODS = ['likely', 'rare', 'contrived']
 
 function required (f:Record<string, unknown>, key:string):unknown {
     if (!(key in f) || f[key] === undefined) {
@@ -213,7 +215,7 @@ export function checkPersona (
 /**
  * Verifier frontmatter with the CLI's bookkeeping keys. Throws a
  * `ReportError` unless `rulings` maps each ID to a valid ruling, with a
- * `severity` only on `confirmed`.
+ * `likelihood` on every `confirmed` and a `severity` only on `confirmed`.
  */
 export function verifierFrontmatter (
     parsed:ParsedReport,
@@ -230,20 +232,32 @@ export function verifierFrontmatter (
         }
         const ruling = oneOf(value.ruling, RULINGS, `${id}: \`ruling\``) as
             Ruling
-        if (value.severity === undefined || value.severity === null) {
+        if (ruling !== 'confirmed') {
+            for (const name of ['severity', 'likelihood']) {
+                if (value[name] === undefined || value[name] === null) {
+                    continue
+                }
+                throw new ReportError(
+                    `${id}: \`${name}\` is allowed only on \`confirmed\``
+                )
+            }
             rulings[id] = { ruling }
             continue
         }
-        if (ruling !== 'confirmed') {
+        const entry:VerifierRuling = { ruling }
+        if (value.severity !== undefined && value.severity !== null) {
+            entry.severity = oneOf(value.severity, SEVERITIES,
+                `${id}: \`severity\``) as Severity
+        }
+        if (value.likelihood === undefined || value.likelihood === null) {
             throw new ReportError(
-                `${id}: \`severity\` is allowed only on \`confirmed\``
+                `${id}: a \`confirmed\` ruling needs a \`likelihood\`: ` +
+                `one of ${LIKELIHOODS.join(', ')}`
             )
         }
-        rulings[id] = {
-            ruling,
-            severity: oneOf(value.severity, SEVERITIES,
-                `${id}: \`severity\``) as Severity,
-        }
+        entry.likelihood = oneOf(value.likelihood, LIKELIHOODS,
+            `${id}: \`likelihood\``) as Likelihood
+        rulings[id] = entry
     }
     return { ...keys, rulings }
 }

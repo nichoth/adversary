@@ -1,6 +1,8 @@
 export type PersonaName = 'auditor'|'red-team'|'pragmatist'
 export type Severity = 'critical'|'warning'|'info'
 export type Ruling = 'confirmed'|'refuted'|'unproven'
+/** How likely real use of the code is to reach a confirmed defect. */
+export type Likelihood = 'likely'|'rare'|'contrived'
 export type PersonaVerdict = 'approve'|'conditional'|'reject'
 export type Mode = 'diff'|'full'
 export type InputKind = 'inline'|'manifest'
@@ -35,6 +37,8 @@ export interface PersonaReportFrontmatter extends Bookkeeping {
 export interface VerifierRuling {
     ruling:Ruling;
     severity?:Severity;
+    /** Set on every `confirmed` ruling a verifier report gives. */
+    likelihood?:Likelihood;
 }
 
 export interface VerifierReportFrontmatter extends Bookkeeping {

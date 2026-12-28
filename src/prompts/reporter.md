@@ -18,9 +18,12 @@ Write only the Overview, about 300 words of plain markdown:
 
 - what the change does, in a sentence or two
 - the main themes across the confirmed and unresolved findings
-- a suggested order in which to fix the confirmed findings
-- what the user must decide: unresolved findings, and any tradeoff the
-  findings raise
+- a suggested order in which to fix the confirmed findings: by
+  `likelihood` first (`likely`, then `rare`), then by severity. The
+  ledger gives each confirmed finding's `likelihood`.
+- what the user must decide: unresolved findings, whether to fix the
+  `contrived` findings or to accept and document them, and any tradeoff
+  the findings raise
 
 Refer to findings by their IDs (for example `AUD-01`). You may note
 where personas reported the same defect under different IDs.
@@ -30,7 +33,8 @@ where personas reported the same defect under different IDs.
 - Never add findings. Name only IDs that are in the ledger.
 - Never contradict the ledger. A finding's final status is the one the
   ledger gives; do not call a refuted finding real, or a confirmed one
-  doubtful.
+  doubtful. A `contrived` finding is real but unlikely to be reached;
+  say that, not that it is doubtful.
 - The CLI writes everything else in the summary (the verdict, the
   findings, the evidence), so do not repeat it at length.
 

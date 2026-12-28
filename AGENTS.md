@@ -51,6 +51,13 @@ Single-context layout. See `docs/agents/domain.md`.
   counting toward `disputed`.
 - Property tests in `test/ledger.ts` use a seeded random session
   generator (`randomSession`) and no extra dependency.
+- A `confirmed` ruling carries a `likelihood` (`likely`, `rare`,
+  `contrived`), copied to `LedgerEntry.likelihood`. A `contrived`
+  finding is still `confirmed` in `counts` but is skipped by
+  `verdictOf`. `verifierFrontmatter` rejects a `confirmed` ruling
+  without one, so a fake verifier in `test/cli.ts` must use `CONFIRMED`
+  or `CONFIRMED_CRITICAL`, never a bare `{ ruling: 'confirmed' }`. The
+  type keeps `likelihood` optional, so ledger unit tests may omit it.
 ## Testing the CLI (seam 1)
 
 - `npm test` builds `dist/` first; tests run `node dist/cli.js`, so a
