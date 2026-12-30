@@ -36,6 +36,7 @@ Overview for the session summary.
   * [Review the given directory against the given git reference](#review-the-given-directory-against-the-given-git-reference)
   * [Review every file](#review-every-file)
   * [Review with the given budget](#review-with-the-given-budget)
+  * [Verifier rulings](#verifier-rulings)
 - [How It Works](#how-it-works)
   * [Scope](#scope)
   * [Personas](#personas)
@@ -105,7 +106,8 @@ The verifier should be a different model/provider from the reviewer.
 The verifier is created with the [`verifier` prompt](./src/prompts/verifier.md).
 
 The verifier is one more headless process. It rules on each open finding,
-and the CLI writes its report and updates the ledger.
+and the CLI writes its report and updates the ledger. See
+[Verifier rulings](#verifier-rulings) for examples.
 
 
 
@@ -196,6 +198,232 @@ Run no more than 5 iterations.
 
 ```sh
 npx adversary --budget 5
+```
+
+### Verifier rulings
+
+The verifier gives every open finding one ruling: `confirmed`,
+`refuted`, or `unproven`. Each example below follows one finding, as if
+it were the only one in the session. The reports are shortened to the
+keys and sections that matter here. See [Iterations](#iterations) for
+the rules.
+
+There is no separate command to verify. Every run does it: each
+iteration is a review, then a verification.
+
+```sh
+npx adversary
+```
+
+The verifier's report for each iteration is written to the session
+directory, for example `.scratch/review_01/verifier_01.md`.
+
+#### Confirmed
+
+The auditor files a `warning` in iteration 1.
+
+```md
+---
+# reviewer_01/auditor.md
+findings:
+  - id: AUD-01
+    severity: warning
+    title: Off-by-one in page count
+    file: src/page.ts
+    line: 42
+---
+
+## AUD-01: Off-by-one in page count
+
+`pageCount` divides with `Math.floor(total / size)`, so 21 items at 10
+per page give 2 pages, and the last item is never shown.
+
+**Fix:** Use `Math.ceil`.
+```
+
+The verifier reads the code and agrees. It raises the severity and sets
+a likelihood.
+
+```md
+---
+# verifier_01.md
+rulings:
+  AUD-01: { ruling: confirmed, severity: critical, likelihood: likely }
+disputed: 0
+---
+
+## AUD-01
+
+`src/page.ts:42` returns `Math.floor(total / size)`. With `total = 21`
+and `size = 10` that is 2, and `src/list.ts:17` renders pages 1 to 2
+only. Any user whose list length is not a multiple of the page size
+loses the last page.
+```
+
+`AUD-01` is closed as `confirmed`. The verifier's severity is the one
+that counts, so the session verdict is `BLOCK`. Nothing is disputed, so
+the loop ends after one iteration.
+
+#### Refuted, then withdrawn
+
+The pragmatist files a `warning`.
+
+```md
+## PRA-01: Config read errors are swallowed
+
+`loadConfig` at `src/config.ts:18` catches every error and returns the
+defaults, so a config file with a syntax error is ignored silently.
+```
+
+The verifier cites the code that contradicts the claim.
+
+```md
+---
+# verifier_01.md
+rulings:
+  PRA-01: { ruling: refuted }
+disputed: 1
+---
+
+## PRA-01
+
+The `catch` at `src/config.ts:18` returns the defaults only when
+`err.code === 'ENOENT'`. Line 21 rethrows everything else, including a
+parse error.
+```
+
+`disputed: 1` keeps the loop going. In iteration 2 the pragmatist sees
+the ruling and must defend the finding or withdraw it. The ruling is
+right, so it withdraws.
+
+```md
+---
+# reviewer_02/pragmatist.md
+findings: []
+defended: []
+withdrawn: [PRA-01]
+---
+```
+
+`PRA-01` is closed as `withdrawn`. The verifier has nothing to rule on
+in iteration 2, so it reports `disputed: 0` and the loop ends. The
+summary lists the finding in its *Not confirmed* table.
+
+#### Unproven, then defended
+
+The red team files a `warning`.
+
+```md
+## RED-01: Export name can escape the export directory
+
+`exportFile` at `src/export.ts:30` joins `name` into the output path
+without checking it.
+```
+
+The verifier finds the claim plausible, but the report does not show
+it.
+
+```md
+---
+# verifier_01.md
+rulings:
+  RED-01: { ruling: unproven }
+disputed: 1
+---
+
+## RED-01
+
+`src/export.ts:30` does join `name` into the path unchecked. The report
+does not show a caller that passes a `name` it does not control.
+```
+
+In iteration 2 the red team defends the finding. A defense needs new
+evidence that answers the ruling; repeating the claim is not a defense.
+
+```md
+---
+# reviewer_02/red-team.md
+findings: []
+defended: [RED-01]
+withdrawn: []
+---
+
+## RED-01: Export name can escape the export directory
+
+`src/routes.ts:55` passes `req.query.name` straight to `exportFile`.
+Nothing between the two validates it, so `?name=../../tmp/x` writes
+outside the export directory.
+```
+
+The verifier is given its previous ruling, and rules again on the new
+evidence.
+
+```md
+---
+# verifier_02.md
+rulings:
+  RED-01: { ruling: confirmed, likelihood: rare }
+disputed: 0
+---
+
+## RED-01
+
+The query value at `src/routes.ts:55` reaches `path.join` at
+`src/export.ts:30` unchanged. Any client that can call the export route
+triggers it by sending a name that contains `../`.
+```
+
+`RED-01` is closed as `confirmed`. The ruling has no `severity` key, so
+the red team's `warning` stands and the session verdict is `CHANGES`.
+
+#### Unresolved
+
+A persona may defend a finding twice. If the verifier still does not
+confirm it, the finding is closed as `unresolved`. With a budget of 5:
+
+| Iteration | Red team | Verifier ruling | `disputed` |
+|-----------|----------|-----------------|------------|
+| 1 | files `RED-02` as a `warning` | `unproven` | `1` |
+| 2 | defends `RED-02` | `unproven` | `1` |
+| 3 | defends `RED-02` again | `refuted` | `0` |
+
+After iteration 3, `RED-02` is `unresolved` and no longer disputed, so
+the loop ends with two iterations of the budget unused. The summary's
+*Unresolved* section shows both sides: the red team's last defense and
+the verifier's last ruling. An unresolved finding does not count toward
+the session verdict.
+
+The budget can close a dispute sooner. With a budget of 2, `RED-02` is
+closed as `unresolved` after the ruling in iteration 2.
+
+#### Confirmed, but contrived
+
+The auditor files `AUD-02` as a `warning`. The verifier confirms it,
+but judges that no real use of the code will reach it.
+
+```md
+---
+# verifier_01.md
+rulings:
+  AUD-02: { ruling: confirmed, likelihood: contrived }
+disputed: 0
+---
+
+## AUD-02
+
+`src/page.ts:58` computes `page * size`, which loses precision once the
+product passes `Number.MAX_SAFE_INTEGER`. The only caller,
+`src/list.ts:17`, clamps `page` to the page count, so reaching it needs
+a list of more than 9e15 items. No real user is expected to have one.
+```
+
+`AUD-02` is closed as `confirmed`, and the summary lists it under
+*Confirmed*, after the `likely` and `rare` findings. It does not count
+toward the session verdict, so the summary starts with:
+
+```
+APPROVE -- converged in 1/3 iterations -- confirmed: 0 critical, 1 warning, 0
+info -- likelihood: 0 likely, 0 rare, 1 contrived
 ```
 
 ---
